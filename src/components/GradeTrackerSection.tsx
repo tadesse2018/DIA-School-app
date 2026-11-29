@@ -38,7 +38,8 @@ import {
   Calendar,
   CalendarDays,
   QrCode,
-  Settings
+  Settings,
+  Camera
 } from 'lucide-react';
 import { Student, Grade, Teacher, ClassSetup, DEFAULT_SCHOOL_LOGO } from '../schoolData';
 import { playInteractiveSound } from './AudioEngine';
@@ -427,10 +428,15 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
 
   // Student Edit & Delete local states
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [editStudentId, setEditStudentId] = useState('');
   const [editStudentName, setEditStudentName] = useState('');
+  const [editStudentGrade, setEditStudentGrade] = useState('');
+  const [editStudentSection, setEditStudentSection] = useState('');
   const [editStudentGender, setEditStudentGender] = useState<'Male' | 'Female'>('Male');
   const [editStudentAge, setEditStudentAge] = useState('');
   const [editStudentParentEmail, setEditStudentParentEmail] = useState('');
+  const [editStudentPhone, setEditStudentPhone] = useState('');
+  const [editStudentPhoto, setEditStudentPhoto] = useState<string | undefined>(undefined);
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null);
 
   const handleRegisterStudent = (e: React.FormEvent) => {
@@ -505,32 +511,43 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
   const handleOpenEditStudent = (student: Student) => {
     playInteractiveSound('click');
     setEditingStudent(student);
+    setEditStudentId(student.id);
     setEditStudentName(student.name);
+    setEditStudentGrade(student.grade);
+    setEditStudentSection(student.section);
     setEditStudentGender(student.gender);
     setEditStudentAge(student.age ? String(student.age) : '');
     setEditStudentParentEmail(student.parentEmail || '');
+    setEditStudentPhone(student.parentPhone || '');
+    setEditStudentPhoto(student.photo || '');
   };
 
   const handleEditStudentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStudent) return;
-    if (!editStudentName.trim()) {
-      alert(tx("እባክዎን የተማሪውን ስም ያስገቡ (Please enter student name)"));
+    if (!editStudentName.trim() || !editStudentId.trim()) {
+      alert(tx("እባክዎን የተማሪውን ስም እና መለያ ቁጥር ያስገቡ"));
       return;
     }
 
     const ageVal = editStudentAge.trim() ? parseInt(editStudentAge.trim(), 10) : undefined;
     const updated: Student = {
       ...editingStudent,
+      id: editStudentId.trim(),
       name: editStudentName.trim(),
+      grade: editStudentGrade.trim(),
+      section: editStudentSection.trim(),
       gender: editStudentGender,
       age: ageVal && !isNaN(ageVal) ? ageVal : undefined,
-      parentEmail: editStudentParentEmail.trim().toLowerCase() || undefined
+      parentEmail: editStudentParentEmail.trim().toLowerCase() || undefined,
+      parentPhone: editStudentPhone.trim() || undefined,
+      photo: editStudentPhoto || undefined
     };
 
     onEditStudent?.(updated);
     playInteractiveSound('register');
     setEditingStudent(null);
+    alert(tx("🎉 የተማሪው መረጃ በስኬት ተስተካክሏል!"));
   };
 
   const handleOpenDeleteStudent = (student: Student) => {
@@ -6893,6 +6910,59 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
                 </div>
                 
                 <form onSubmit={handleEditStudentSubmit} className="p-6 space-y-4">
+                  {/* Student Photo Upload Widget */}
+                  <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                    <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-200 border border-slate-300 flex items-center justify-center shrink-0">
+                      {editStudentPhoto ? (
+                        <img src={editStudentPhoto} alt="Student" className="w-full h-full object-cover" />
+                      ) : (
+                        <Camera className="w-6 h-6 text-slate-400" />
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <label className="block text-[11px] font-extrabold uppercase text-slate-700 mb-1">{tx("የተማሪው ፎቶ (Student Photo):")}</label>
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            const reader = new FileReader();
+                            reader.onload = (uploadEvent) => {
+                              setEditStudentPhoto(uploadEvent.target?.result as string);
+                            };
+                            reader.readAsDataURL(file);
+                          }
+                        }}
+                        className="text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer w-full"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">{tx("መታወቂያ (ID):")}</label>
+                      <input 
+                        type="text"
+                        value={editStudentId}
+                        onChange={(e) => setEditStudentId(e.target.value)}
+                        className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 outline-none bg-slate-50/50 font-mono font-bold"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">{tx("ጾታ (Gender):")}</label>
+                      <select 
+                        value={editStudentGender}
+                        onChange={(e) => setEditStudentGender(e.target.value as any)}
+                        className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 outline-none bg-white font-medium"
+                      >
+                        <option value="Male">{tx("ወንድ (M)")}</option>
+                        <option value="Female">{tx("ሴት (F)")}</option>
+                      </select>
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-xs font-bold uppercase text-slate-600 mb-1">{tx("የተማሪው ሙሉ ስም (Student Full Name):")}</label>
                     <input 
@@ -6906,15 +6976,25 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
 
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">{tx("ጾታ (Gender):")}</label>
-                      <select 
-                        value={editStudentGender}
-                        onChange={(e) => setEditStudentGender(e.target.value as any)}
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">{tx("ደረጃ/ክፍል (Grade):")}</label>
+                      <input 
+                        type="text"
+                        value={editStudentGrade}
+                        onChange={(e) => setEditStudentGrade(e.target.value)}
                         className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 outline-none bg-white font-medium"
-                      >
-                        <option value="Male">{tx("ወንድ (M)")}</option>
-                        <option value="Female">{tx("ሴት (F)")}</option>
-                      </select>
+                        placeholder="Grade 1"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">{tx("ክፍፍል (Section):")}</label>
+                      <input 
+                        type="text"
+                        value={editStudentSection}
+                        onChange={(e) => setEditStudentSection(e.target.value)}
+                        className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 outline-none bg-white font-medium"
+                        placeholder="A"
+                      />
                     </div>
 
                     <div>
@@ -6929,23 +7009,29 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
                         placeholder="14"
                       />
                     </div>
-
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">{tx("ክፍል (Grade):")}</label>
-                      <div className="w-full p-3 rounded-xl border border-slate-150 text-sm bg-slate-100 font-bold text-slate-500">
-                        {editingStudent.grade} - {editingStudent.section}
-                      </div>
-                    </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-slate-600 mb-1">{tx("የወላጅ ኢሜል (Parent Email):")}</label>
-                    <input 
-                      type="email"
-                      value={editStudentParentEmail}
-                      onChange={(e) => setEditStudentParentEmail(e.target.value)}
-                      className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none bg-slate-50/50"
-                    />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">{tx("ስልክ ቁጥር (Phone):")}</label>
+                      <input 
+                        type="text"
+                        value={editStudentPhone}
+                        onChange={(e) => setEditStudentPhone(e.target.value)}
+                        className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 outline-none bg-slate-50/50"
+                        placeholder="09..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">{tx("የወላጅ ኢሜል (Parent Email):")}</label>
+                      <input 
+                        type="email"
+                        value={editStudentParentEmail}
+                        onChange={(e) => setEditStudentParentEmail(e.target.value)}
+                        className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 outline-none bg-slate-50/50"
+                        placeholder="parent@..."
+                      />
+                    </div>
                   </div>
 
                   <div className="flex gap-2 pt-2 border-t border-slate-100">

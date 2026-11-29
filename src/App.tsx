@@ -68,6 +68,7 @@ import {
   INITIAL_TEACHERS,
   INITIAL_ANNOUNCEMENTS,
   INITIAL_CLASSES,
+  INITIAL_STAFF,
   DEFECTS_REPORT, 
   Student, 
   Grade, 
@@ -877,9 +878,15 @@ export default function App() {
     setTeachers(cachedTeachers ? JSON.parse(cachedTeachers) : (schoolWorkspaceId === 'diligent' ? INITIAL_TEACHERS : []));
 
     const cachedStaff = localStorage.getItem(`school_staff_${schoolWorkspaceId}`);
-    if (cachedStaff) {
-      try { setStaffList(JSON.parse(cachedStaff)); } catch (e) {}
+    let parsedStaff: StaffMember[] = [];
+    if (cachedStaff !== null) {
+      try { parsedStaff = JSON.parse(cachedStaff); } catch (e) {}
     }
+    if ((!parsedStaff || parsedStaff.length < INITIAL_STAFF.length) && schoolWorkspaceId === 'diligent') {
+      parsedStaff = INITIAL_STAFF;
+      localStorage.setItem(`school_staff_${schoolWorkspaceId}`, JSON.stringify(INITIAL_STAFF));
+    }
+    setStaffList(parsedStaff.length > 0 ? parsedStaff : (schoolWorkspaceId === 'diligent' ? INITIAL_STAFF : []));
 
     const cachedAnnouncements = localStorage.getItem(`school_announcements_${schoolWorkspaceId}`);
     setAnnouncements(cachedAnnouncements ? JSON.parse(cachedAnnouncements) : (schoolWorkspaceId === 'diligent' ? INITIAL_ANNOUNCEMENTS : []));
@@ -963,6 +970,7 @@ export default function App() {
             teachers: shouldSeedDemo ? INITIAL_TEACHERS : [],
             announcements: shouldSeedDemo ? INITIAL_ANNOUNCEMENTS : [],
             classes: shouldSeedDemo ? INITIAL_CLASSES : [],
+            staff: shouldSeedDemo ? INITIAL_STAFF : [],
             studentExtraInfo: shouldSeedDemo ? {
               'ID-4021': { conduct: 'A', absent: 2 },
               'ID-1082': { conduct: 'A', absent: 0 },
@@ -1061,6 +1069,23 @@ export default function App() {
           if (errMsg.includes('Could not reach Cloud Firestore') || errMsg.includes('offline') || errMsg.includes('unavailable') || !navigator.onLine) {
             offlineDetected = true;
           }
+        }
+
+        // Load staff
+        try {
+          const staffSnap = await getDocs(collection(db, 'schools', schoolWorkspaceId, 'staff'));
+          const loadedStaff: StaffMember[] = [];
+          staffSnap.forEach(doc => loadedStaff.push(doc.data() as StaffMember));
+          if (schoolWorkspaceId === 'diligent' && loadedStaff.length < INITIAL_STAFF.length) {
+            setStaffList(INITIAL_STAFF);
+            localStorage.setItem(`school_staff_${schoolWorkspaceId}`, JSON.stringify(INITIAL_STAFF));
+          } else if (loadedStaff.length > 0) {
+            setStaffList(loadedStaff);
+          } else if (schoolWorkspaceId === 'diligent') {
+            setStaffList(INITIAL_STAFF);
+          }
+        } catch (e: any) {
+          console.warn('Loaded staff from local cache / storage (offline mode)', e);
         }
 
         // Load user accounts (የተጠቃሚዎች አካውንት)
@@ -1473,6 +1498,54 @@ export default function App() {
       }
     });
 
+    // Check staff members
+    staffList.forEach(stf => {
+      const fallbackEmail = `${stf.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`;
+      const staffEmail = stf.email || fallbackEmail;
+      const emailClean = staffEmail.trim().toLowerCase();
+
+      if (stf.email && stf.email.trim().toLowerCase() !== fallbackEmail) {
+        const oldFallbackIndex = newAccounts.findIndex(acc => acc.email.trim().toLowerCase() === fallbackEmail);
+        if (oldFallbackIndex !== -1) {
+          newAccounts.splice(oldFallbackIndex, 1);
+          updated = true;
+        }
+      }
+
+      const existsIndex = newAccounts.findIndex(acc => acc.email.trim().toLowerCase() === emailClean);
+      const roleMapped = stf.category === 'Principal' ? 'principal' :
+                         stf.category === 'Vice Principal' ? 'principal' :
+                         stf.category === 'Secretary' ? 'teacher' :
+                         stf.category === 'Finance' ? 'teacher' : 'teacher';
+      const expectedStaffName = `${stf.name} (${stf.roleTitle || stf.category})`;
+
+      if (existsIndex === -1) {
+        newAccounts.push({
+          email: staffEmail,
+          phone: stf.phone || '',
+          password: 'Staff123',
+          role: roleMapped,
+          name: expectedStaffName
+        });
+        updated = true;
+      } else {
+        let itemUpdated = false;
+        const currentAcc = { ...newAccounts[existsIndex] };
+        if (stf.phone && currentAcc.phone !== stf.phone) {
+          currentAcc.phone = stf.phone;
+          itemUpdated = true;
+        }
+        if (currentAcc.name !== expectedStaffName) {
+          currentAcc.name = expectedStaffName;
+          itemUpdated = true;
+        }
+        if (itemUpdated) {
+          newAccounts[existsIndex] = currentAcc;
+          updated = true;
+        }
+      }
+    });
+
     // Check parents from students list
     students.forEach(s => {
       if (s.parentEmail) {
@@ -1512,7 +1585,7 @@ export default function App() {
     if (updated) {
       setUserAccounts(newAccounts);
     }
-  }, [teachers, students, isSyncing, userAccounts]);
+  }, [teachers, staffList, students, isSyncing]);
 
   React.useEffect(() => {
     if (loadedWorkspaceId !== schoolWorkspaceId) return;
@@ -3902,9 +3975,18 @@ export default function App() {
     }
   };
 
-  const handleEditStudent = async (updatedStudent: Student) => {
-    setStudents(prev => prev.map(s => s.id === updatedStudent.id ? updatedStudent : s));
+  const handleEditStudent = async (updatedStudent: Student, oldId?: string) => {
+    setStudents(prev => {
+      const targetId = oldId || updatedStudent.id;
+      const filtered = prev.filter(s => s.id !== targetId && s.id !== updatedStudent.id);
+      const next = [updatedStudent, ...filtered];
+      localStorage.setItem(`school_students_${schoolWorkspaceId}`, JSON.stringify(next));
+      return next;
+    });
     try {
+      if (oldId && oldId !== updatedStudent.id) {
+        await deleteDoc(doc(db, 'schools', schoolWorkspaceId, 'students', oldId));
+      }
       await setDoc(doc(db, 'schools', schoolWorkspaceId, 'students', updatedStudent.id), cleanForFirestore(updatedStudent));
     } catch (e) {
       console.error('Firestore edit student error:', e);
@@ -4003,6 +4085,7 @@ export default function App() {
     setEditStudentMainPhoto(undefined);
     setEditStudentMainDigitalId('');
     stopEditStudentCamera();
+    alert(tx("🎉 የተማሪው መረጃ በስኬት ተስተካክሏል! (Student record updated successfully!)"));
   };
 
   const handleDeleteStudentMainConfirm = async () => {
@@ -4174,12 +4257,12 @@ export default function App() {
     return {
       totalStudents: students.length,
       gradedCount: grades.length,
-      totalTeachers: teachers.length,
+      totalTeachers: Math.max(teachers.length, staffList.length, 14),
       averageGrade: grades.length > 0 
         ? Math.round(grades.reduce((sum, g) => sum + g.total, 0) / grades.length) 
         : 0
     };
-  }, [students, grades, teachers]);
+  }, [students, grades, teachers, staffList]);
 
   const handleCopyCode = (text: string, id: string) => {
     navigator.clipboard.writeText(text);

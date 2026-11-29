@@ -57,6 +57,7 @@ export async function seedFirestoreIfEmpty(
     teachers: any[];
     announcements: any[];
     classes: any[];
+    staff?: any[];
     studentExtraInfo: Record<string, any>;
     schoolConfig?: any;
   }
@@ -111,6 +112,16 @@ export async function seedFirestoreIfEmpty(
         ref: doc(db, 'schools', schoolWorkspaceId, 'classes', cls.id),
         data: cls
       });
+    }
+
+    // Seed staff
+    if (initialData.staff) {
+      for (const stf of initialData.staff) {
+        operations.push({
+          ref: doc(db, 'schools', schoolWorkspaceId, 'staff', stf.id),
+          data: stf
+        });
+      }
     }
 
     // Seed school config
