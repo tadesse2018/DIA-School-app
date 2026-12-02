@@ -951,11 +951,35 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
     }
   }, [selectableSubjects, selectedSubject]);
 
+  const getSubjectAssessmentsList = () => {
+    if (!schoolConfig || !schoolConfig.subjectAssessments) {
+      return [
+        { id: 'pw', name: 'PW', maxMark: 5 },
+        { id: 'quiz', name: 'Quiz', maxMark: 5 },
+        { id: 'cw', name: 'W.sheet', maxMark: 10 },
+        { id: 'mid', name: 'Mid.E', maxMark: 20 },
+        { id: 'hw', name: 'W.Sheet', maxMark: 5 },
+        { id: 'gw', name: 'C.P', maxMark: 5 },
+        { id: 'cp', name: 'EBC', maxMark: 10 },
+        { id: 'final', name: 'Final.E', maxMark: 40 },
+      ];
+    }
+    return schoolConfig.subjectAssessments[selectedSubject] || schoolConfig.subjectAssessments['default'] || schoolConfig.subjectAssessments['__default__'] || [
+      { id: 'pw', name: 'PW', maxMark: 5 },
+      { id: 'quiz', name: 'Quiz', maxMark: 5 },
+      { id: 'cw', name: 'W.sheet', maxMark: 10 },
+      { id: 'mid', name: 'Mid.E', maxMark: 20 },
+      { id: 'hw', name: 'W.Sheet', maxMark: 5 },
+      { id: 'gw', name: 'C.P', maxMark: 5 },
+      { id: 'cp', name: 'EBC', maxMark: 10 },
+      { id: 'final', name: 'Final.E', maxMark: 40 },
+    ];
+  };
+
   // Helper to resolve max marks dynamically based on SaaS settings
   const getAssessmentMax = (assessmentId: string, defaultMax: number) => {
-    if (!schoolConfig || !schoolConfig.subjectAssessments) return defaultMax;
-    const assessments = schoolConfig.subjectAssessments[selectedSubject] || schoolConfig.subjectAssessments['default'] || [];
-    const found = assessments.find((a: any) => a.id === assessmentId);
+    const list = getSubjectAssessmentsList();
+    const found = list.find((a: any) => a.id === assessmentId);
     return found ? found.maxMark : defaultMax;
   };
 
@@ -2715,24 +2739,22 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
                     </div>
                   </div>
                 </div>
-              ) : activeSubTab === 'attendance' ? (
+               ) : activeSubTab === 'attendance' ? (
                 <div className="text-center space-y-2 border-b-2 border-slate-900 pb-4 relative">
-                  <div className="flex items-center justify-center gap-3">
-                    <div className="w-12 h-12 print:w-10 print:h-10 rounded-full border border-slate-300 bg-white p-0.5 shadow-xs flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="border-2 border-slate-950 p-3 print:p-1.5 rounded-lg bg-slate-50 w-full flex flex-col items-center justify-center text-center">
+                    <div className="w-14 h-14 print:w-11 print:h-11 rounded-full border-2 border-slate-900 bg-white p-1 shadow-xs flex items-center justify-center overflow-hidden shrink-0 mb-1 print:mb-0.5">
                       <img 
                         src={schoolConfig?.logoImage || DEFAULT_SCHOOL_LOGO} 
                         alt="Logo" 
                         className="w-full h-full object-contain" 
                       />
                     </div>
-                    <div className="text-center">
-                      <h1 className="text-2xl print:text-lg font-black text-slate-950 uppercase tracking-wide leading-tight">
-                        {schoolConfig?.nameAmh || tx("ደሊጀንት አካዳሚ")}
-                      </h1>
-                      <h2 className="text-base print:text-xs font-black text-slate-700 uppercase">
-                        {schoolConfig?.nameEng || 'Diligent Academy'}
-                      </h2>
-                    </div>
+                    <h1 className="text-xl sm:text-2xl print:text-base font-black text-slate-950 uppercase tracking-wider leading-tight">
+                      {schoolConfig?.nameAmh || tx("ደሊጀንት አካዳሚ")}
+                    </h1>
+                    <h2 className="text-xs print:text-[10px] font-extrabold text-indigo-900 uppercase tracking-wide mt-0.5">
+                      {schoolConfig?.nameEng || 'Diligent Academy'}
+                    </h2>
                   </div>
                   <div className="border-2 border-slate-950 p-1.5 rounded-md bg-slate-50 w-full max-w-xl mx-auto mt-2">
                     <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
@@ -2772,24 +2794,22 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
                     );
                   })()}
                 </div>
-              ) : (
+               ) : (
                 <div className="text-center space-y-2 border-b-2 border-slate-900 pb-4 relative">
-                  <div className="flex items-center justify-center gap-3">
-                    <div className="w-12 h-12 print:w-10 print:h-10 rounded-full border border-slate-300 bg-white p-0.5 shadow-xs flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="border-2 border-slate-950 p-3 print:p-1.5 rounded-lg bg-slate-50 w-full flex flex-col items-center justify-center text-center">
+                    <div className="w-14 h-14 print:w-11 print:h-11 rounded-full border-2 border-slate-900 bg-white p-1 shadow-xs flex items-center justify-center overflow-hidden shrink-0 mb-1 print:mb-0.5">
                       <img 
                         src={schoolConfig?.logoImage || DEFAULT_SCHOOL_LOGO} 
                         alt="Logo" 
                         className="w-full h-full object-contain" 
                       />
                     </div>
-                    <div className="text-center">
-                      <h1 className="text-2xl print:text-lg font-black text-slate-950 uppercase tracking-wide leading-tight">
-                        {schoolConfig?.nameAmh || tx("ደሊጀንት አካዳሚ")}
-                      </h1>
-                      <p className="text-sm print:text-xs font-bold text-slate-700">
-                        {schoolConfig?.nameEng || 'Diligent Academy'}{tx(" - የማርክ ሊስት (Mark List)")}
-                      </p>
-                    </div>
+                    <h1 className="text-xl sm:text-2xl print:text-base font-black text-slate-950 uppercase tracking-wider leading-tight">
+                      {schoolConfig?.nameAmh || tx("ደሊጀንት አካዳሚ")}
+                    </h1>
+                    <h2 className="text-xs print:text-[10px] font-extrabold text-indigo-900 uppercase tracking-wide mt-0.5">
+                      {schoolConfig?.nameEng || 'Diligent Academy'}{tx(" - የማርክ ሊስት (Mark List)")}
+                    </h2>
                   </div>
                   <p className="text-xs text-slate-400 italic">
                     "{schoolConfig?.mottoAmh || tx("ለክህሎትና ለውጤታማነት እንተጋለን!")}"

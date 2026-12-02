@@ -2589,9 +2589,9 @@ export default function App() {
     <table class="header-table">
       <tr>
         <td style="text-align: center;">
-          <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 6px;">
-            <img src="${schoolLogo}" style="width: 52px; height: 52px; object-fit: contain; border-radius: 50%; border: 1.5px solid #c7d2fe; padding: 2px; background: white;" alt="School Logo" />
-            <div>
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin-bottom: 6px;">
+            <img src="${schoolLogo}" style="width: 56px; height: 56px; object-fit: contain; border-radius: 50%; border: 1.5px solid #c7d2fe; padding: 2px; background: white;" alt="School Logo" />
+            <div style="text-align: center;">
               <h1 class="school-title">${schoolAmh}</h1>
               <div class="school-eng">${schoolEng}</div>
             </div>
@@ -2919,6 +2919,14 @@ export default function App() {
   const [wlCpMax, setWlCpMax] = useState<number>(10);
   const [wlMidMax, setWlMidMax] = useState<number>(20);
   const [wlFinalMax, setWlFinalMax] = useState<number>(20);
+  const [wlQuizName, setWlQuizName] = useState<string>('Quiz');
+  const [wlCwName, setWlCwName] = useState<string>('W.sheet');
+  const [wlHwName, setWlHwName] = useState<string>('W.Sheet');
+  const [wlGwName, setWlGwName] = useState<string>('C.P');
+  const [wlPwName, setWlPwName] = useState<string>('PW');
+  const [wlCpName, setWlCpName] = useState<string>('EBC');
+  const [wlMidName, setWlMidName] = useState<string>('Mid.E');
+  const [wlFinalName, setWlFinalName] = useState<string>('Final.E');
   const [wlSubjectAssessments, setWlSubjectAssessments] = useState<Record<string, { id: string; name: string; nameEng: string; maxMark: number }[]>>(() => {
     const saved = localStorage.getItem(`schoolConfig_${schoolWorkspaceId}`);
     if (saved) {
@@ -2970,6 +2978,14 @@ export default function App() {
     setWlCpMax(assessments.find((c: any) => c.id === 'cp')?.maxMark ?? 10);
     setWlMidMax(assessments.find((c: any) => c.id === 'mid')?.maxMark ?? 20);
     setWlFinalMax(assessments.find((c: any) => c.id === 'final')?.maxMark ?? 20);
+    setWlQuizName(assessments.find((c: any) => c.id === 'quiz')?.name || 'Quiz');
+    setWlCwName(assessments.find((c: any) => c.id === 'cw')?.name || 'W.sheet');
+    setWlHwName(assessments.find((c: any) => c.id === 'hw')?.name || 'W.Sheet');
+    setWlGwName(assessments.find((c: any) => c.id === 'gw')?.name || 'C.P');
+    setWlPwName(assessments.find((c: any) => c.id === 'pw')?.name || 'PW');
+    setWlCpName(assessments.find((c: any) => c.id === 'cp')?.name || 'EBC');
+    setWlMidName(assessments.find((c: any) => c.id === 'mid')?.name || 'Mid.E');
+    setWlFinalName(assessments.find((c: any) => c.id === 'final')?.name || 'Final.E');
   }, [wlSelectedSubjectAssessment, wlSubjectAssessments]);
 
   // Sync Form states if schoolConfig changes from outside
@@ -3567,14 +3583,14 @@ export default function App() {
       const nextAssessmentsTemp = {
         ...wlSubjectAssessments,
         [wlSelectedSubjectAssessment]: [
-          { id: 'quiz', name: tx("ኩዊዝ"), nameEng: 'QUIZ', maxMark: wlQuizMax },
-          { id: 'cw', name: tx("የክፍል ሥራ"), nameEng: 'CW', maxMark: wlCwMax },
-          { id: 'hw', name: tx("የቤት ሥራ"), nameEng: 'HW', maxMark: wlHwMax },
-          { id: 'gw', name: tx("የቡድን ሥራ"), nameEng: 'GW', maxMark: wlGwMax },
-          { id: 'pw', name: tx("የፕሮጀክት ሥራ"), nameEng: 'PW', maxMark: wlPwMax },
-          { id: 'cp', name: tx("የክፍል ተሳትፎ"), nameEng: 'CP', maxMark: wlCpMax },
-          { id: 'mid', name: tx("ግማሽ ፈተና"), nameEng: 'MEXAM', maxMark: wlMidMax },
-          { id: 'final', name: tx("ማጠቃለያ ፈተና"), nameEng: 'FEXAM', maxMark: wlFinalMax },
+          { id: 'pw', name: wlPwName, nameEng: wlPwName, maxMark: wlPwMax },
+          { id: 'quiz', name: wlQuizName, nameEng: wlQuizName, maxMark: wlQuizMax },
+          { id: 'cw', name: wlCwName, nameEng: wlCwName, maxMark: wlCwMax },
+          { id: 'mid', name: wlMidName, nameEng: wlMidName, maxMark: wlMidMax },
+          { id: 'hw', name: wlHwName, nameEng: wlHwName, maxMark: wlHwMax },
+          { id: 'gw', name: wlGwName, nameEng: wlGwName, maxMark: wlGwMax },
+          { id: 'cp', name: wlCpName, nameEng: wlCpName, maxMark: wlCpMax },
+          { id: 'final', name: wlFinalName, nameEng: wlFinalName, maxMark: wlFinalMax },
         ]
       };
 
@@ -8688,6 +8704,110 @@ export default function App() {
                       <p className="text-slate-400 text-[11px] leading-relaxed">{tx(
                         "\n                        የማርክ ዝርዝር እንደየ ትምህርት አይነቶቹ ሊለያይ ይችላል። እዚህ ላይ ለአንድ የተወሰነ የትምህርት አይነት ወይም ለሁሉም እንደ አጠቃላይ መደበኛ (Default) የምዘና ክፍሎችን ማስተካከል ይችላሉ። "
                       )}<strong>{tx("ጠቅላላ የምዘናዎቹ ድምር 100% መሆን አለበት።")}</strong>{tx(" ማንኛውንም ክፍል ለመደበቅ ከፍተኛ ነጥቡን ")}<strong>0</strong>{tx(" ያድርጉት።\n                      ")}</p>
+                      
+                      <div className="flex flex-wrap items-center gap-3 pt-3">
+                        <div className="flex-1 min-w-[240px]">
+                          <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">{tx("📊 የማርክ ሊስት አብነት መቀያየሪያ (Mark List Format Preset):")}</label>
+                          <select
+                            onChange={(e) => {
+                              playInteractiveSound('click');
+                              const val = e.target.value;
+                              if (val === 'diligent') {
+                                setWlQuizMax(5);
+                                setWlCwMax(10);
+                                setWlHwMax(5);
+                                setWlGwMax(5);
+                                setWlPwMax(5);
+                                setWlCpMax(10);
+                                setWlMidMax(20);
+                                setWlFinalMax(40);
+                                
+                                const diligentAssessments = [
+                                  { id: 'pw', name: tx("PW"), nameEng: 'PW (5%)', maxMark: 5 },
+                                  { id: 'quiz', name: tx("Quiz"), nameEng: 'Quiz (5%)', maxMark: 5 },
+                                  { id: 'cw', name: tx("W.sheet"), nameEng: 'W.sheet (10%)', maxMark: 10 },
+                                  { id: 'mid', name: tx("Mid.E"), nameEng: 'Mid.E (20%)', maxMark: 20 },
+                                  { id: 'hw', name: tx("W.Sheet"), nameEng: 'W.Sheet (5%)', maxMark: 5 },
+                                  { id: 'gw', name: tx("C.P"), nameEng: 'C.P (5%)', maxMark: 5 },
+                                  { id: 'cp', name: tx("EBC"), nameEng: 'EBC (10%)', maxMark: 10 },
+                                  { id: 'final', name: tx("Final.E"), nameEng: 'Final.E (40%)', maxMark: 40 },
+                                ];
+                                setWlSubjectAssessments(prev => ({
+                                  ...prev,
+                                  [wlSelectedSubjectAssessment]: diligentAssessments,
+                                  'default': diligentAssessments
+                                }));
+                                alert(tx("✅ 'Diligent Academy Mark Book' ፎርማት እና የቅደም ተከተል (Order) ተስተካክሏል!"));
+                              } else if (val === 'standard') {
+                                setWlQuizMax(10);
+                                setWlCwMax(10);
+                                setWlHwMax(10);
+                                setWlGwMax(10);
+                                setWlPwMax(10);
+                                setWlCpMax(10);
+                                setWlMidMax(20);
+                                setWlFinalMax(20);
+                                
+                                const standardAssessments = [
+                                  { id: 'quiz', name: tx("ኩዊዝ"), nameEng: 'QUIZ', maxMark: 10 },
+                                  { id: 'cw', name: tx("የክፍል ሥራ"), nameEng: 'CW', maxMark: 10 },
+                                  { id: 'hw', name: tx("የቤት ሥራ"), nameEng: 'HW', maxMark: 10 },
+                                  { id: 'gw', name: tx("የቡድን ሥራ"), nameEng: 'GW', maxMark: 10 },
+                                  { id: 'pw', name: tx("የፕሮጀክት ሥራ"), nameEng: 'PW', maxMark: 10 },
+                                  { id: 'cp', name: tx("የክፍል ተሳትፎ"), nameEng: 'CP', maxMark: 10 },
+                                  { id: 'mid', name: tx("ግማሽ ፈተና"), nameEng: 'MEXAM', maxMark: 20 },
+                                  { id: 'final', name: tx("ማጠቃለያ ፈተና"), nameEng: 'FEXAM', maxMark: 20 },
+                                ];
+                                setWlSubjectAssessments(prev => ({
+                                  ...prev,
+                                  [wlSelectedSubjectAssessment]: standardAssessments,
+                                  'default': standardAssessments
+                                }));
+                                alert(tx("✅ መደበኛ (Standard Default) ፎርማት እና ቅደም ተከተል ተጭኗል!"));
+                              }
+                            }}
+                            className="w-full p-2.5 rounded-xl border border-slate-200 text-xs focus:border-indigo-600 outline-none bg-white font-black text-indigo-900 shadow-2xs cursor-pointer"
+                          >
+                            <option value="">{tx("--- አብነት ይምረጡ (Select Template Style) ---")}</option>
+                            <option value="standard">{tx("🌟 መደበኛ (Standard Default: 10/10/10/10/10/10/20/20)")}</option>
+                            <option value="diligent">{tx("📋 Diligent Academy Mark Book (Project 5, Quiz 5, WorkSheet 10, Mid 20, WorkSheet 5, Part 5, EBC 10, Final 40)")}</option>
+                          </select>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playInteractiveSound('click');
+                            setWlQuizMax(5);
+                            setWlCwMax(10);
+                            setWlHwMax(5);
+                            setWlGwMax(5);
+                            setWlPwMax(5);
+                            setWlCpMax(10);
+                            setWlMidMax(20);
+                            setWlFinalMax(40);
+                            
+                            const diligentAssessments = [
+                              { id: 'pw', name: tx("PW"), nameEng: 'PW (5%)', maxMark: 5 },
+                              { id: 'quiz', name: tx("Quiz"), nameEng: 'Quiz (5%)', maxMark: 5 },
+                              { id: 'cw', name: tx("W.sheet"), nameEng: 'W.sheet (10%)', maxMark: 10 },
+                              { id: 'mid', name: tx("Mid.E"), nameEng: 'Mid.E (20%)', maxMark: 20 },
+                              { id: 'hw', name: tx("W.Sheet"), nameEng: 'W.Sheet (5%)', maxMark: 5 },
+                              { id: 'gw', name: tx("C.P"), nameEng: 'C.P (5%)', maxMark: 5 },
+                              { id: 'cp', name: tx("EBC"), nameEng: 'EBC (10%)', maxMark: 10 },
+                              { id: 'final', name: tx("Final.E"), nameEng: 'Final.E (40%)', maxMark: 40 },
+                            ];
+                            setWlSubjectAssessments(prev => ({
+                              ...prev,
+                              [wlSelectedSubjectAssessment]: diligentAssessments,
+                              'default': diligentAssessments
+                            }));
+                            alert(tx("✅ 'Diligent Academy Mark Book' ፎርማት እና የቅደም ተከተል (Order) ተጭኗል!"));
+                          }}
+                          className="px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black rounded-xl text-xs border border-indigo-200 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs mt-4"
+                        >
+                          📋 {tx("የ'Diligent Mark Book' ፎርማት ጫን")}
+                        </button>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center bg-white p-3.5 rounded-xl border border-slate-200">
@@ -8724,69 +8844,16 @@ export default function App() {
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3 pt-1">
-                      {/* Quiz Component */}
-                      <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-[10px] font-black text-slate-500 block">{tx("📝 Quiz (ኩዊዝ)")}</span>
-                        <input
-                          type="number"
-                          value={wlQuizMax}
-                          onChange={(e) => {
-                            const val = Math.max(0, parseInt(e.target.value) || 0);
-                            setWlQuizMax(val);
-                          }}
-                          className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
-                        />
-                        <span className="text-[9px] text-slate-400 block text-center font-bold">Max: {wlQuizMax}</span>
-                      </div>
-
-                      {/* Classwork Component */}
-                      <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-[10px] font-black text-slate-500 block">{tx("🏫 CW (ክፍል ስራ)")}</span>
-                        <input
-                          type="number"
-                          value={wlCwMax}
-                          onChange={(e) => {
-                            const val = Math.max(0, parseInt(e.target.value) || 0);
-                            setWlCwMax(val);
-                          }}
-                          className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
-                        />
-                        <span className="text-[9px] text-slate-400 block text-center font-bold">Max: {wlCwMax}</span>
-                      </div>
-
-                      {/* Homework Component */}
-                      <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-[10px] font-black text-slate-500 block">{tx("🏠 HW (የቤት ስራ)")}</span>
-                        <input
-                          type="number"
-                          value={wlHwMax}
-                          onChange={(e) => {
-                            const val = Math.max(0, parseInt(e.target.value) || 0);
-                            setWlHwMax(val);
-                          }}
-                          className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
-                        />
-                        <span className="text-[9px] text-slate-400 block text-center font-bold">Max: {wlHwMax}</span>
-                      </div>
-
-                      {/* Group Work Component */}
-                      <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-[10px] font-black text-slate-500 block">{tx("👥 GW (የቡድን ስራ)")}</span>
-                        <input
-                          type="number"
-                          value={wlGwMax}
-                          onChange={(e) => {
-                            const val = Math.max(0, parseInt(e.target.value) || 0);
-                            setWlGwMax(val);
-                          }}
-                          className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
-                        />
-                        <span className="text-[9px] text-slate-400 block text-center font-bold">Max: {wlGwMax}</span>
-                      </div>
-
                       {/* Project Work Component */}
                       <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-[10px] font-black text-slate-500 block">{tx("🔬 PW (ፕሮጀክት)")}</span>
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">{tx("ስም (Name)")}</label>
+                        <input
+                          type="text"
+                          value={wlPwName}
+                          onChange={(e) => setWlPwName(e.target.value)}
+                          className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center focus:border-indigo-600 outline-none bg-slate-50 mb-1"
+                        />
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">Max (%)</label>
                         <input
                           type="number"
                           value={wlPwMax}
@@ -8796,27 +8863,60 @@ export default function App() {
                           }}
                           className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
                         />
-                        <span className="text-[9px] text-slate-400 block text-center font-bold">Max: {wlPwMax}</span>
                       </div>
 
-                      {/* Class Participation Component */}
+                      {/* Quiz Component */}
                       <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-[10px] font-black text-slate-500 block">{tx("💬 CP (ተሳትፎ)")}</span>
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">{tx("ስም (Name)")}</label>
+                        <input
+                          type="text"
+                          value={wlQuizName}
+                          onChange={(e) => setWlQuizName(e.target.value)}
+                          className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center focus:border-indigo-600 outline-none bg-slate-50 mb-1"
+                        />
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">Max (%)</label>
                         <input
                           type="number"
-                          value={wlCpMax}
+                          value={wlQuizMax}
                           onChange={(e) => {
                             const val = Math.max(0, parseInt(e.target.value) || 0);
-                            setWlCpMax(val);
+                            setWlQuizMax(val);
                           }}
                           className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
                         />
-                        <span className="text-[9px] text-slate-400 block text-center font-bold">Max: {wlCpMax}</span>
+                      </div>
+
+                      {/* Classwork Component */}
+                      <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">{tx("ስም (Name)")}</label>
+                        <input
+                          type="text"
+                          value={wlCwName}
+                          onChange={(e) => setWlCwName(e.target.value)}
+                          className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center focus:border-indigo-600 outline-none bg-slate-50 mb-1"
+                        />
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">Max (%)</label>
+                        <input
+                          type="number"
+                          value={wlCwMax}
+                          onChange={(e) => {
+                            const val = Math.max(0, parseInt(e.target.value) || 0);
+                            setWlCwMax(val);
+                          }}
+                          className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
+                        />
                       </div>
 
                       {/* Midterm Component */}
                       <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-[10px] font-black text-slate-500 block">{tx("🌗 MEXAM (ግማሽ)")}</span>
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">{tx("ስም (Name)")}</label>
+                        <input
+                          type="text"
+                          value={wlMidName}
+                          onChange={(e) => setWlMidName(e.target.value)}
+                          className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center focus:border-indigo-600 outline-none bg-slate-50 mb-1"
+                        />
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">Max (%)</label>
                         <input
                           type="number"
                           value={wlMidMax}
@@ -8826,12 +8926,81 @@ export default function App() {
                           }}
                           className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
                         />
-                        <span className="text-[9px] text-slate-400 block text-center font-bold">Max: {wlMidMax}</span>
+                      </div>
+
+                      {/* Homework Component */}
+                      <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">{tx("ስም (Name)")}</label>
+                        <input
+                          type="text"
+                          value={wlHwName}
+                          onChange={(e) => setWlHwName(e.target.value)}
+                          className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center focus:border-indigo-600 outline-none bg-slate-50 mb-1"
+                        />
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">Max (%)</label>
+                        <input
+                          type="number"
+                          value={wlHwMax}
+                          onChange={(e) => {
+                            const val = Math.max(0, parseInt(e.target.value) || 0);
+                            setWlHwMax(val);
+                          }}
+                          className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
+                        />
+                      </div>
+
+                      {/* Group Work Component */}
+                      <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">{tx("ስም (Name)")}</label>
+                        <input
+                          type="text"
+                          value={wlGwName}
+                          onChange={(e) => setWlGwName(e.target.value)}
+                          className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center focus:border-indigo-600 outline-none bg-slate-50 mb-1"
+                        />
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">Max (%)</label>
+                        <input
+                          type="number"
+                          value={wlGwMax}
+                          onChange={(e) => {
+                            const val = Math.max(0, parseInt(e.target.value) || 0);
+                            setWlGwMax(val);
+                          }}
+                          className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
+                        />
+                      </div>
+
+                      {/* Class Participation Component */}
+                      <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">{tx("ስም (Name)")}</label>
+                        <input
+                          type="text"
+                          value={wlCpName}
+                          onChange={(e) => setWlCpName(e.target.value)}
+                          className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center focus:border-indigo-600 outline-none bg-slate-50 mb-1"
+                        />
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">Max (%)</label>
+                        <input
+                          type="number"
+                          value={wlCpMax}
+                          onChange={(e) => {
+                            const val = Math.max(0, parseInt(e.target.value) || 0);
+                            setWlCpMax(val);
+                          }}
+                          className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
+                        />
                       </div>
 
                       {/* Final Component */}
                       <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-[10px] font-black text-slate-500 block">{tx("🏁 FEXAM (ማጠቃለያ)")}</span>
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">{tx("ስም (Name)")}</label>
+                        <input
+                          type="text"
+                          value={wlFinalName}
+                          onChange={(e) => setWlFinalName(e.target.value)}
+                          className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center focus:border-indigo-600 outline-none bg-slate-50 mb-1"
+                        />
+                        <label className="text-[9px] font-black text-slate-500 block uppercase">Max (%)</label>
                         <input
                           type="number"
                           value={wlFinalMax}
@@ -8841,7 +9010,6 @@ export default function App() {
                           }}
                           className="w-full p-2 rounded-lg border border-slate-200 text-xs font-black text-center focus:border-indigo-600 outline-none bg-slate-50"
                         />
-                        <span className="text-[9px] text-slate-400 block text-center font-bold">Max: {wlFinalMax}</span>
                       </div>
                     </div>
                   </div>

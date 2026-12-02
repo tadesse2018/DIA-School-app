@@ -414,9 +414,9 @@ export const TeacherSection: React.FC<TeacherSectionProps> = ({
     <table class="header-table">
       <tr>
         <td style="text-align: center;">
-          <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 6px;">
-            <img src="${schoolLogo}" style="width: 52px; height: 52px; object-fit: contain; border-radius: 50%; border: 1.5px solid #c7d2fe; padding: 2px; background: white;" alt="School Logo" />
-            <div>
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin-bottom: 6px;">
+            <img src="${schoolLogo}" style="width: 56px; height: 56px; object-fit: contain; border-radius: 50%; border: 1.5px solid #c7d2fe; padding: 2px; background: white;" alt="School Logo" />
+            <div style="text-align: center;">
               <h1 class="school-title">${schoolAmh}</h1>
               <div class="school-eng">${schoolEng}</div>
             </div>
