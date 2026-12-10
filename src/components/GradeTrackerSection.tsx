@@ -4026,6 +4026,18 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
                       </div>
                     </div>
 
+                    {/* Quick Edit Assessment Weights Button */}
+                    <div className="flex justify-between items-center mb-3 px-1">
+                      <span className="text-xs font-black text-slate-700">{tx("የውጤት ሰንጠረዥ እና የምዘና ክብደት ማስተካከያ")}</span>
+                      <button
+                        type="button"
+                        onClick={handleOpenWeightsModal}
+                        className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                      >
+                        ⚙️ {tx("የምዘና ስሞች እና ክብደት አስተካክል (Edit Weights)")}
+                      </button>
+                    </div>
+
                     <div className="overflow-x-auto w-full rounded-2xl border border-slate-200/80 bg-white/75 backdrop-blur-md shadow-xs">
                       <table className="w-full text-sm text-left border-collapse min-w-[800px]">
                       <thead>

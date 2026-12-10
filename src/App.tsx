@@ -1774,28 +1774,8 @@ export default function App() {
   }, [filteredStudentsForSchool, classes, schoolConfig.schoolLevel]);
 
   const filteredUserAccountsForSchool = React.useMemo(() => {
-    return userAccounts.filter(acc => {
-      if (['admin', 'principal', 'vice_principal'].includes(acc.role)) {
-        return true;
-      }
-      if (acc.role === 'teacher') {
-        const t = teachers.find(t => (t.email && t.email.toLowerCase() === acc.email.toLowerCase()) || t.name === acc.name);
-        if (!t) return true;
-        if (t.assignedClass && !isGradeInSchoolLevel(t.assignedClass, schoolConfig.schoolLevel)) return false;
-        if (t.classAllocations && t.classAllocations.length > 0) {
-          const matchesAny = t.classAllocations.some(a => isGradeInSchoolLevel(a.grade, schoolConfig.schoolLevel));
-          if (!matchesAny) return false;
-        }
-        return true;
-      }
-      if (acc.role === 'parent') {
-        const s = students.find(s => s.parentEmail && s.parentEmail.toLowerCase() === acc.email.toLowerCase());
-        if (!s) return true;
-        return isGradeInSchoolLevel(s.grade, schoolConfig.schoolLevel);
-      }
-      return true;
-    });
-  }, [userAccounts, teachers, students, schoolConfig.schoolLevel]);
+    return userAccounts;
+  }, [userAccounts]);
 
   // Form States: Student Registration (Principal)
   const [newStudentName, setNewStudentName] = useState('');
