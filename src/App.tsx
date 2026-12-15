@@ -58,7 +58,7 @@ export interface UserAccount {
   email: string;
   phone?: string;
   password?: string;
-  role: 'principal' | 'vice_principal' | 'teacher' | 'parent';
+  role: 'admin' | 'principal' | 'vice_principal' | 'teacher' | 'parent';
   name: string;
 }
 import { motion, AnimatePresence } from 'motion/react';
@@ -331,14 +331,14 @@ export default function App() {
     return schoolConfig?.subjectAssessments?.[subject] || (
       schoolConfig?.subjectAssessments?.['default'] || (
         schoolConfig?.subjectAssessments?.['__default__'] || [
-          { id: 'quiz', name: tx("ኩዊዝ"), nameEng: 'QUIZ', maxMark: 10 },
-          { id: 'cw', name: tx("የክፍል ሥራ"), nameEng: 'CW', maxMark: 10 },
-          { id: 'hw', name: tx("የቤት ሥራ"), nameEng: 'HW', maxMark: 10 },
-          { id: 'gw', name: tx("የቡድን ሥራ"), nameEng: 'GW', maxMark: 10 },
-          { id: 'pw', name: tx("የፕሮጀክት ሥራ"), nameEng: 'PW', maxMark: 10 },
-          { id: 'cp', name: tx("የክፍል ተሳትፎ"), nameEng: 'CP', maxMark: 10 },
-          { id: 'mid', name: tx("ግማሽ ፈተና"), nameEng: 'MEXAM', maxMark: 20 },
-          { id: 'final', name: tx("ማጠቃለያ ፈተና"), nameEng: 'FEXAM', maxMark: 20 },
+          { id: 'pw', name: 'PW', nameEng: 'PW', maxMark: 5 },
+          { id: 'quiz', name: 'Quiz', nameEng: 'QUIZ', maxMark: 5 },
+          { id: 'cw', name: 'W.sheet', nameEng: 'W.SHEET', maxMark: 10 },
+          { id: 'mid', name: 'Mid.E', nameEng: 'MID.E', maxMark: 20 },
+          { id: 'hw', name: 'W.Sheet', nameEng: 'W.SHEET', maxMark: 5 },
+          { id: 'gw', name: 'C.P', nameEng: 'C.P', maxMark: 5 },
+          { id: 'cp', name: 'EBC', nameEng: 'EBC', maxMark: 10 },
+          { id: 'final', name: 'Final.E', nameEng: 'FINAL.E', maxMark: 40 },
         ]
       )
     );
@@ -637,6 +637,21 @@ export default function App() {
 
   // Keep track of the currently active workspace that has been fully loaded into states
   const [loadedWorkspaceId, setLoadedWorkspaceId] = useState<string>(schoolWorkspaceId);
+
+  const [deletedAccountEmails, setDeletedAccountEmails] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(`deleted_accounts_${schoolWorkspaceId}`);
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(`deleted_accounts_${schoolWorkspaceId}`, JSON.stringify(deletedAccountEmails));
+    } catch (e) {}
+  }, [deletedAccountEmails, schoolWorkspaceId]);
 
   // Dynamic White-Label School Configuration (SaaS Configurator)
   const [schoolConfig, setSchoolConfig] = useState(() => {
@@ -1103,10 +1118,10 @@ export default function App() {
             loadedAccounts.push(acc);
           });
           const requiredDefaults: UserAccount[] = [
-            { email: 'tadessemisganaw4@gmail.com', phone: '0911223344', password: 'Owner123', role: 'principal', name: tx("ሲስተም አድሚን (System Admin)") },
-            { email: 'principal@school.com', phone: '0911334455', password: 'Principal123', role: 'principal', name: tx("ርዕሰ መምህር (Principal)") },
-            { email: 'viceprincipal@school.com', phone: '0911554433', password: 'Teacher123', role: 'vice_principal', name: tx("ምክትል ርዕሰ መምህር (Vice Principal)") },
-            { email: 'parent@school.com', phone: '0922334455', password: 'Parent123', role: 'parent', name: tx("ወላጅ (Parent)") }
+            { email: 'tadessemisganaw4@gmail.com', phone: '0911223344', password: 'Owner123', role: 'admin' as const, name: tx("ሲስተም አድሚን (System Admin)") },
+            { email: 'principal@school.com', phone: '0911334455', password: 'Principal123', role: 'principal' as const, name: tx("ርዕሰ መምህር (Principal)") },
+            { email: 'viceprincipal@school.com', phone: '0911554433', password: 'Teacher123', role: 'vice_principal' as const, name: tx("ምክትል ርዕሰ መምህር (Vice Principal)") },
+            { email: 'parent@school.com', phone: '0922334455', password: 'Parent123', role: 'parent' as const, name: tx("ወላጅ (Parent)") }
           ];
 
           for (const defAcc of requiredDefaults) {
@@ -1143,37 +1158,74 @@ export default function App() {
         }
 
         // Load config
+        const diligentDefaultAssessments = [
+          { id: 'pw', name: 'PW', nameEng: 'PW (5%)', maxMark: 5 },
+          { id: 'quiz', name: 'Quiz', nameEng: 'Quiz (5%)', maxMark: 5 },
+          { id: 'cw', name: 'W.sheet', nameEng: 'W.sheet (10%)', maxMark: 10 },
+          { id: 'mid', name: 'Mid.E', nameEng: 'Mid.E (20%)', maxMark: 20 },
+          { id: 'hw', name: 'W.Sheet', nameEng: 'W.Sheet (5%)', maxMark: 5 },
+          { id: 'gw', name: 'C.P', nameEng: 'C.P (5%)', maxMark: 5 },
+          { id: 'cp', name: 'EBC', nameEng: 'EBC (10%)', maxMark: 10 },
+          { id: 'final', name: 'Final.E', nameEng: 'Final.E (40%)', maxMark: 40 },
+        ];
         try {
           const configDoc = await getDoc(doc(db, 'schools', schoolWorkspaceId, 'config', 'school'));
+          let configData: any = null;
           if (configDoc.exists()) {
-            const data = configDoc.data() as any;
-            if (data && data.subjectAssessments && '__default__' in data.subjectAssessments) {
-              data.subjectAssessments['default'] = data.subjectAssessments['__default__'];
-              delete data.subjectAssessments['__default__'];
-            }
-            setSchoolConfig(data);
-            updateWorkspaceRegistryEntry(schoolWorkspaceId, data.nameAmh, data.nameEng);
+            configData = configDoc.data() as any;
           } else {
-            // Local fallback config update
             const cachedConfig = localStorage.getItem(`schoolConfig_${schoolWorkspaceId}`);
             if (cachedConfig) {
-              try {
-                const parsed = JSON.parse(cachedConfig);
-                setSchoolConfig(parsed);
-                updateWorkspaceRegistryEntry(schoolWorkspaceId, parsed.nameAmh, parsed.nameEng);
-              } catch (e) {}
+              try { configData = JSON.parse(cachedConfig); } catch (e) {}
             }
           }
+
+          if (!configData) {
+            configData = {
+              nameAmh: 'ዲሊጀንት አንደኛ እና መካከለኛ ደረጃ ት/ቤት',
+              nameEng: 'Diligent Primary and Middle School',
+              subjectAssessments: { 'default': diligentDefaultAssessments }
+            };
+          } else {
+            if (!configData.subjectAssessments) {
+              configData.subjectAssessments = {};
+            }
+            if (!configData.subjectAssessments['default'] || configData.subjectAssessments['default'][0]?.id !== 'pw') {
+              configData.subjectAssessments['default'] = diligentDefaultAssessments;
+            }
+          }
+
+          if (configData && configData.subjectAssessments && '__default__' in configData.subjectAssessments) {
+            configData.subjectAssessments['default'] = configData.subjectAssessments['__default__'];
+            delete configData.subjectAssessments['__default__'];
+          }
+
+          setSchoolConfig(configData);
+          localStorage.setItem(`schoolConfig_${schoolWorkspaceId}`, JSON.stringify(configData));
+          updateWorkspaceRegistryEntry(schoolWorkspaceId, configData.nameAmh, configData.nameEng);
         } catch (e: any) {
           console.warn('Loaded school config from local cache / storage (offline mode)', e);
           const cachedConfig = localStorage.getItem(`schoolConfig_${schoolWorkspaceId}`);
+          let configData: any = null;
           if (cachedConfig) {
-            try {
-              const parsed = JSON.parse(cachedConfig);
-              setSchoolConfig(parsed);
-              updateWorkspaceRegistryEntry(schoolWorkspaceId, parsed.nameAmh, parsed.nameEng);
-            } catch (err) {}
+            try { configData = JSON.parse(cachedConfig); } catch (err) {}
           }
+          if (!configData) {
+            configData = {
+              nameAmh: 'ዲሊጀንት አንደኛ እና መካከለኛ ደረጃ ት/ቤት',
+              nameEng: 'Diligent Primary and Middle School',
+              subjectAssessments: { 'default': diligentDefaultAssessments }
+            };
+          } else {
+            if (!configData.subjectAssessments) configData.subjectAssessments = {};
+            if (!configData.subjectAssessments['default'] || configData.subjectAssessments['default'][0]?.id !== 'pw') {
+              configData.subjectAssessments['default'] = diligentDefaultAssessments;
+            }
+          }
+          setSchoolConfig(configData);
+          localStorage.setItem(`schoolConfig_${schoolWorkspaceId}`, JSON.stringify(configData));
+          updateWorkspaceRegistryEntry(schoolWorkspaceId, configData.nameAmh, configData.nameEng);
+
           const errMsg = e?.message || String(e);
           if (errMsg.includes('Could not reach Cloud Firestore') || errMsg.includes('offline') || errMsg.includes('unavailable') || !navigator.onLine) {
             offlineDetected = true;
@@ -1483,10 +1535,6 @@ export default function App() {
         // If teacher exists, sync details if changed
         let itemUpdated = false;
         const currentAcc = { ...newAccounts[existsIndex] };
-        if (t.phone && currentAcc.phone !== t.phone) {
-          currentAcc.phone = t.phone;
-          itemUpdated = true;
-        }
         if (t.name && currentAcc.name !== t.name) {
           currentAcc.name = t.name;
           itemUpdated = true;
@@ -1531,10 +1579,6 @@ export default function App() {
       } else {
         let itemUpdated = false;
         const currentAcc = { ...newAccounts[existsIndex] };
-        if (stf.phone && currentAcc.phone !== stf.phone) {
-          currentAcc.phone = stf.phone;
-          itemUpdated = true;
-        }
         if (currentAcc.name !== expectedStaffName) {
           currentAcc.name = expectedStaffName;
           itemUpdated = true;
@@ -1774,8 +1818,75 @@ export default function App() {
   }, [filteredStudentsForSchool, classes, schoolConfig.schoolLevel]);
 
   const filteredUserAccountsForSchool = React.useMemo(() => {
-    return userAccounts;
-  }, [userAccounts]);
+    const map = new Map<string, UserAccount>();
+    const defaults: UserAccount[] = [
+      { email: 'tadessemisganaw4@gmail.com', phone: '0911223344', password: 'Owner123', role: 'admin', name: 'ሲስተም አድሚን (System Admin)' },
+      { email: 'principal@school.com', phone: '0911334455', password: 'Principal123', role: 'principal', name: 'ርዕሰ መምህር (Principal)' },
+      { email: 'viceprincipal@school.com', phone: '0911554433', password: 'Teacher123', role: 'vice_principal', name: 'ምክትል ርዕሰ መምህር (Vice Principal)' },
+      { email: 'teacher@school.com', phone: '0912345678', password: 'Teacher123', role: 'teacher', name: 'መምህር ግርማ (Teacher Girma)' },
+      { email: 'teacher2@school.com', phone: '0911112222', password: 'Teacher123', role: 'teacher', name: 'መምህርት ዘነበች (Teacher Zenebech)' },
+      { email: 'parent@school.com', phone: '0922334455', password: 'Parent123', role: 'parent', name: 'ወላጅ (Parent)' }
+    ];
+    defaults.forEach(d => {
+      if (!deletedAccountEmails.includes(d.email.toLowerCase()) && !deletedAccountEmails.includes(d.name.toLowerCase())) {
+        map.set(d.email.toLowerCase(), d);
+      }
+    });
+
+    userAccounts.forEach(acc => {
+      if (!deletedAccountEmails.includes(acc.email.toLowerCase()) && !deletedAccountEmails.includes(acc.name.toLowerCase())) {
+        map.set(acc.email.toLowerCase(), acc);
+      }
+    });
+
+    teachers.forEach(t => {
+      const email = (t.email || `${t.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`).toLowerCase();
+      if (!deletedAccountEmails.includes(email) && !deletedAccountEmails.includes(t.name.toLowerCase()) && !map.has(email)) {
+        map.set(email, {
+          email: t.email || `${t.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`,
+          phone: t.phone || '0912345678',
+          password: 'Teacher123',
+          role: 'teacher',
+          name: t.name
+        });
+      }
+    });
+
+    staffList.forEach(stf => {
+      const email = (stf.email || `${stf.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`).toLowerCase();
+      if (!deletedAccountEmails.includes(email) && !deletedAccountEmails.includes(stf.name.toLowerCase()) && !map.has(email)) {
+        let role: any = 'teacher';
+        const roleLower = (stf.role || '').toLowerCase();
+        if (roleLower.includes('principal') || roleLower.includes('ርዕሰ')) role = 'principal';
+        else if (roleLower.includes('vice') || roleLower.includes('ምክትል')) role = 'vice_principal';
+        else if (roleLower.includes('admin') || roleLower.includes('አድሚን')) role = 'admin';
+        map.set(email, {
+          email: stf.email || `${stf.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`,
+          phone: stf.phone || '0911223344',
+          password: 'Teacher123',
+          role: role,
+          name: stf.name
+        });
+      }
+    });
+
+    students.forEach(s => {
+      if (s.parentEmail) {
+        const pEmail = s.parentEmail.toLowerCase();
+        if (!deletedAccountEmails.includes(pEmail) && !deletedAccountEmails.includes(s.parentName?.toLowerCase() || '') && !map.has(pEmail)) {
+          map.set(pEmail, {
+            email: s.parentEmail,
+            phone: s.parentPhone || '0922334455',
+            password: 'Parent123',
+            role: 'parent',
+            name: s.parentName || `የ ${s.name} ወላጅ`
+          });
+        }
+      }
+    });
+
+    return Array.from(map.values());
+  }, [userAccounts, teachers, staffList, students, deletedAccountEmails]);
 
   // Form States: Student Registration (Principal)
   const [newStudentName, setNewStudentName] = useState('');
@@ -1783,7 +1894,7 @@ export default function App() {
   const [newStudentSection, setNewStudentSection] = useState('A');
   const [newStudentGender, setNewStudentGender] = useState<'Male' | 'Female'>('Female');
   const [newStudentParentEmail, setNewStudentParentEmail] = useState('');
-  const [newStudentParentPhone, setNewStudentParentPhone] = useState('');
+  const [newStudentParentPhone, setNewStudentParentPhone] = useState('0911223344');
   const [newStudentAddress, setNewStudentAddress] = useState('');
   const [newStudentDigitalId, setNewStudentDigitalId] = useState('');
   const [newStudentAge, setNewStudentAge] = useState<string>('');
@@ -2891,6 +3002,7 @@ export default function App() {
 
   // SaaS Dynamic Assessment Weights config
   const [wlSelectedSubjectAssessment, setWlSelectedSubjectAssessment] = useState<string>('default');
+  const [wlSelectedPreset, setWlSelectedPreset] = useState<string>('diligent');
   const [wlQuizMax, setWlQuizMax] = useState<number>(10);
   const [wlCwMax, setWlCwMax] = useState<number>(10);
   const [wlHwMax, setWlHwMax] = useState<number>(10);
@@ -5682,7 +5794,7 @@ export default function App() {
                           <span>{tx("የውጤት ማሳሰቢያ (Grade Reminder)")}</span>
                         </button>
 
-                        {(currentUser?.role === 'admin' || currentUser?.email?.trim().toLowerCase() === 'tadessemisganaw4@gmail.com') && (
+                        {(currentUser?.role === 'admin' || currentUser?.role === 'principal' || currentUser?.role === 'vice_principal' || currentUser?.email?.trim().toLowerCase() === 'tadessemisganaw4@gmail.com') && (
                           <button
                             onClick={() => { playInteractiveSound('click'); setPrincipalSubTab('passwords'); }}
                             className={`flex-1 min-w-[130px] py-2.5 px-3.5 text-xs font-black rounded-xl transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer transform hover:scale-[1.03] ${
@@ -6454,7 +6566,7 @@ export default function App() {
                           </motion.div>
                         )}
 
-                        {principalSubTab === 'passwords' && (currentUser?.role === 'admin' || currentUser?.email?.trim().toLowerCase() === 'tadessemisganaw4@gmail.com') && (
+                        {principalSubTab === 'passwords' && (currentUser?.role === 'admin' || currentUser?.role === 'principal' || currentUser?.role === 'vice_principal' || currentUser?.email?.trim().toLowerCase() === 'tadessemisganaw4@gmail.com') && (
                           <motion.div
                             key="passwords-subtab"
                             initial={{ opacity: 0, y: 10 }}
@@ -6550,7 +6662,14 @@ export default function App() {
                                               <button
                                                 onClick={async () => {
                                                   const newPhone = editingPhoneValue.trim();
-                                                  setUserAccounts(prev => prev.map(a => a.email === acc.email ? { ...a, phone: newPhone } : a));
+                                                  setUserAccounts(prev => {
+                                                     const exists = prev.some(a => a.email.toLowerCase() === acc.email.toLowerCase());
+                                                     if (exists) {
+                                                       return prev.map(a => a.email.toLowerCase() === acc.email.toLowerCase() ? { ...a, phone: newPhone } : a);
+                                                     } else {
+                                                       return [...prev, { email: acc.email, phone: newPhone, password: acc.password || 'Teacher123', role: acc.role, name: acc.name }];
+                                                     }
+                                                   });
                                                   
                                                   if (acc.role === 'teacher') {
                                                     const t = teachers.find(t => {
@@ -6632,7 +6751,14 @@ export default function App() {
                                                     const parentStud = students.find(s => s.parentEmail && s.parentEmail.toLowerCase() === acc.email.toLowerCase());
                                                     defaultPass = parentStud ? generateParentPassword(parentStud.name) : 'parent123';
                                                   }
-                                                  setUserAccounts(prev => prev.map(a => a.email === acc.email ? { ...a, password: defaultPass } : a));
+                                                  setUserAccounts(prev => {
+                                                     const exists = prev.some(a => a.email.toLowerCase() === acc.email.toLowerCase());
+                                                     if (exists) {
+                                                       return prev.map(a => a.email.toLowerCase() === acc.email.toLowerCase() ? { ...a, password: defaultPass } : a);
+                                                     } else {
+                                                       return [...prev, { email: acc.email, phone: acc.phone || '', password: defaultPass, role: acc.role, name: acc.name }];
+                                                     }
+                                                   });
                                                   playInteractiveSound('success');
                                                   setResetPasswordEmail(null);
                                                 }}
@@ -6661,7 +6787,14 @@ export default function App() {
                                               <button
                                                 onClick={() => {
                                                   if (editingPasswordValue.trim() !== '') {
-                                                    setUserAccounts(prev => prev.map(a => a.email === acc.email ? { ...a, password: editingPasswordValue.trim() } : a));
+                                                    setUserAccounts(prev => {
+                                                       const exists = prev.some(a => a.email.toLowerCase() === acc.email.toLowerCase());
+                                                       if (exists) {
+                                                         return prev.map(a => a.email.toLowerCase() === acc.email.toLowerCase() ? { ...a, password: editingPasswordValue.trim() } : a);
+                                                       } else {
+                                                         return [...prev, { email: acc.email, phone: acc.phone || '', password: editingPasswordValue.trim(), role: acc.role, name: acc.name }];
+                                                       }
+                                                     });
                                                     playInteractiveSound('success');
                                                   }
                                                   setEditingPasswordEmail(null);
@@ -6692,7 +6825,11 @@ export default function App() {
                                                     setConfirmDeleteAccountEmail(null);
                                                     return;
                                                   }
-                                                  setUserAccounts(prev => prev.filter(a => a.email !== acc.email));
+                                                  setDeletedAccountEmails(prev => [...new Set([...prev, acc.email.toLowerCase()])]);
+                                                   setUserAccounts(prev => prev.filter(a => a.email.toLowerCase() !== acc.email.toLowerCase()));
+                                                   if (acc.role === 'teacher') {
+                                                     setTeachers(prev => prev.filter(t => (t.email || '').toLowerCase() !== acc.email.toLowerCase() && `${t.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com` !== acc.email.toLowerCase()));
+                                                   }
                                                   playInteractiveSound('success');
                                                   setConfirmDeleteAccountEmail(null);
                                                 }}
@@ -7640,7 +7777,7 @@ export default function App() {
         </motion.div>
       )}
                       {/* TAB 1.5: THE SAAS WHITE-LABEL SETUP CONFIGURATOR */}
-          {activeTab === 'whitelabel' && (currentUser?.role === 'admin' || currentUser?.email?.trim().toLowerCase() === 'tadessemisganaw4@gmail.com') && (
+          {activeTab === 'whitelabel' && (currentUser?.role === 'admin' || currentUser?.role === 'principal' || currentUser?.role === 'vice_principal' || currentUser?.email?.trim().toLowerCase() === 'tadessemisganaw4@gmail.com') && (
             <motion.div
               key="whitelabel-tab"
               initial={{ opacity: 0, y: 15 }}
@@ -8689,9 +8826,11 @@ export default function App() {
                         <div className="flex-1 min-w-[240px]">
                           <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">{tx("📊 የማርክ ሊስት አብነት መቀያየሪያ (Mark List Format Preset):")}</label>
                           <select
+                            value={wlSelectedPreset}
                             onChange={(e) => {
                               playInteractiveSound('click');
                               const val = e.target.value;
+                              setWlSelectedPreset(val);
                               if (val === 'diligent') {
                                 setWlQuizMax(5);
                                 setWlCwMax(10);

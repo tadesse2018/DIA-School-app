@@ -413,7 +413,7 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
   const [newStudentName, setNewStudentName] = useState('');
   const [newStudentGender, setNewStudentGender] = useState<'Male' | 'Female'>('Female');
   const [newStudentParentEmail, setNewStudentParentEmail] = useState('');
-  const [newStudentParentPhone, setNewStudentParentPhone] = useState("");
+  const [newStudentParentPhone, setNewStudentParentPhone] = useState("0911223344");
   const [newStudentAddress, setNewStudentAddress] = useState("");
   const [newStudentDigitalId, setNewStudentDigitalId] = useState("");
   const [newStudentAge, setNewStudentAge] = useState('');
@@ -952,19 +952,7 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
   }, [selectableSubjects, selectedSubject]);
 
   const getSubjectAssessmentsList = () => {
-    if (!schoolConfig || !schoolConfig.subjectAssessments) {
-      return [
-        { id: 'pw', name: 'PW', maxMark: 5 },
-        { id: 'quiz', name: 'Quiz', maxMark: 5 },
-        { id: 'cw', name: 'W.sheet', maxMark: 10 },
-        { id: 'mid', name: 'Mid.E', maxMark: 20 },
-        { id: 'hw', name: 'W.Sheet', maxMark: 5 },
-        { id: 'gw', name: 'C.P', maxMark: 5 },
-        { id: 'cp', name: 'EBC', maxMark: 10 },
-        { id: 'final', name: 'Final.E', maxMark: 40 },
-      ];
-    }
-    return schoolConfig.subjectAssessments[selectedSubject] || schoolConfig.subjectAssessments['default'] || schoolConfig.subjectAssessments['__default__'] || [
+    const diligentDefault = [
       { id: 'pw', name: 'PW', maxMark: 5 },
       { id: 'quiz', name: 'Quiz', maxMark: 5 },
       { id: 'cw', name: 'W.sheet', maxMark: 10 },
@@ -974,6 +962,18 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
       { id: 'cp', name: 'EBC', maxMark: 10 },
       { id: 'final', name: 'Final.E', maxMark: 40 },
     ];
+    if (!schoolConfig || !schoolConfig.subjectAssessments) {
+      return diligentDefault;
+    }
+    const def = schoolConfig.subjectAssessments['default'] || schoolConfig.subjectAssessments['__default__'];
+    if (def && def.length > 0 && def[0].id === 'pw') {
+      return def;
+    }
+    const subList = schoolConfig.subjectAssessments[selectedSubject];
+    if (subList && subList.length > 0 && subList[0].id === 'pw') {
+      return subList;
+    }
+    return def || subList || diligentDefault;
   };
 
   // Helper to resolve max marks dynamically based on SaaS settings
@@ -2881,28 +2881,30 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
                 <div className="overflow-x-auto w-full rounded-xl border border-slate-300">
                   <table className="w-full text-sm text-left border-collapse border border-slate-300 marklist-printable-table min-w-[800px]">
                   <thead>
-                    <tr className="bg-black text-white font-bold border-b border-slate-300 text-xs" style={{ backgroundColor: '#000000', color: '#ffffff' }}>
-                      <th className="p-2 border border-slate-300 bg-black text-white" style={{ backgroundColor: '#000000', color: '#ffffff' }}>{tx("ተማሪ መታወቂያ")}</th>
-                      <th className="p-2 border border-slate-300 bg-black text-white" style={{ backgroundColor: '#000000', color: '#ffffff' }}>{tx("የተማሪ ሙሉ ስም")}</th>
-                      <th className="p-2 border border-slate-300 text-center bg-black text-white" style={{ backgroundColor: '#000000', color: '#ffffff' }}>Quiz (10)</th>
-                      <th className="p-2 border border-slate-300 text-center bg-black text-white" style={{ backgroundColor: '#000000', color: '#ffffff' }}>CW (10)</th>
-                      <th className="p-2 border border-slate-300 text-center bg-black text-white" style={{ backgroundColor: '#000000', color: '#ffffff' }}>HW (10)</th>
-                      <th className="p-2 border border-slate-300 text-center bg-black text-white" style={{ backgroundColor: '#000000', color: '#ffffff' }}>Mid (20)</th>
-                      <th className="p-2 border border-slate-300 text-center bg-black text-white" style={{ backgroundColor: '#000000', color: '#ffffff' }}>Final (50)</th>
-                      <th className="p-2 border border-slate-300 text-center font-black bg-black text-white" style={{ backgroundColor: '#000000', color: '#ffffff' }}>{tx("ጠቅላላ (100%)")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                         <tr className="bg-teal-50/70 text-teal-800 uppercase text-[10px] tracking-wider font-extrabold border-b border-teal-150">
+                           <th className="p-3 w-12 text-center sticky-col-0">{tx("ተ.ቁ (No.)")}</th>
+                           <th className="p-3 student-name-cell sticky-col-1">{tx("ተማሪ")}</th>
+                           {getSubjectAssessmentsList().map((ass: any) => (
+                             <th key={ass.id} className="p-3 text-center">{ass.name} ({ass.maxMark})</th>
+                           ))}
+                           <th className="p-3 text-center font-bold">{tx("ጠቅላላ (Total %)")}</th>
+                           <th className="p-3 text-center">{tx("ማረጋገጫ (Approval)")}</th>
+                           <th className="p-3 text-center">{tx("ተግባራት (Actions)")}</th>
+                         </tr>
+                       </thead>
+                   <tbody>
                     {studentGradesData.map((item) => (
                       <tr key={item.student.id} className="border-b border-slate-200 text-xs text-slate-900 even:bg-slate-50">
-                        <td className="p-2 font-mono border border-slate-300">{item.student.id}</td>
+                        <td className="p-2 font-mono border border-slate-300 text-center">{getStudentRollNumber(item.student.id)}</td>
                         <td className="p-2 font-semibold border border-slate-300">{item.student.name}</td>
-                        <td className="p-2 text-center border border-slate-300">{item.gradeRecord ? item.gradeRecord.quiz : '-'}</td>
-                        <td className="p-2 text-center border border-slate-300">{item.gradeRecord ? item.gradeRecord.cw : '-'}</td>
-                        <td className="p-2 text-center border border-slate-300">{item.gradeRecord ? item.gradeRecord.hw : '-'}</td>
-                        <td className="p-2 text-center border border-slate-300">{item.gradeRecord ? item.gradeRecord.mid : '-'}</td>
-                        <td className="p-2 text-center border border-slate-300">{item.gradeRecord ? item.gradeRecord.final : '-'}</td>
+                        {getSubjectAssessmentsList().map((ass: any) => (
+                          <td key={ass.id} className="p-2 text-center border border-slate-300">
+                            {item.gradeRecord && item.gradeRecord[ass.id] !== undefined ? item.gradeRecord[ass.id] : '-'}
+                          </td>
+                        ))}
                         <td className="p-2 text-center border border-slate-300 font-bold">{item.gradeRecord ? item.gradeRecord.total + '%' : '-'}</td>
+                        <td className="p-2 text-center border border-slate-300">{item.gradeRecord?.isApproved ? tx("የጸደቀ") : tx("ያልጸደቀ")}</td>
+                        <td className="p-2 text-center border border-slate-300">-</td>
                       </tr>
                     ))}
                   </tbody>
@@ -4044,14 +4046,9 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
                         <tr className="bg-teal-50/70 text-teal-800 uppercase text-[10px] tracking-wider font-extrabold border-b border-teal-150">
                           <th className="p-3 w-12 text-center sticky-col-0">{tx("ተ.ቁ (No.)")}</th>
                           <th className="p-3 student-name-cell sticky-col-1">{tx("ተማሪ")}</th>
-                          <th className="p-3 text-center">QUIZ ({quizMax})</th>
-                          <th className="p-3 text-center">CW ({cwMax})</th>
-                          <th className="p-3 text-center">HW ({hwMax})</th>
-                          <th className="p-3 text-center">GW ({gwMax})</th>
-                          <th className="p-3 text-center">PW ({pwMax})</th>
-                          <th className="p-3 text-center">CP ({cpMax})</th>
-                          <th className="p-3 text-center">MEXAM ({mexamMax})</th>
-                          <th className="p-3 text-center">FEXAM ({fexamMax})</th>
+                          {getSubjectAssessmentsList().map((ass: any) => (
+                            <th key={ass.id} className="p-3 text-center">{ass.name} ({ass.maxMark})</th>
+                          ))}
                           <th className="p-3 text-center font-bold">{tx("ጠቅላላ (Total %)")}</th>
                           <th className="p-3 text-center">{tx("ማረጋገጫ (Approval)")}</th>
                           <th className="p-3 text-center">{tx("ተግባራት (Actions)")}</th>
@@ -4083,134 +4080,27 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
                               </div>
                               <span className="font-mono text-[9px] text-indigo-600 font-bold block">{item.student.id}</span>
                             </td>
-                            <td className="p-3 text-center font-medium text-slate-600">
-                              {isRowEditable ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max={quizMax}
-                                  value={r && r.quiz !== undefined ? r.quiz : ''}
-                                  disabled={isEditDisabled}
-                                  onChange={(e) => handleInlineGradeChange(item.student.id, 'quiz', e.target.value)}
-                                  className="w-16 p-1 border border-slate-200 focus:border-indigo-500 rounded text-center text-xs font-bold outline-none bg-slate-50/50 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
-                                  placeholder="0"
-                                />
-                              ) : (
-                                r && r.quiz !== undefined ? r.quiz : '-'
-                              )}
-                            </td>
-                            <td className="p-3 text-center font-medium text-slate-600">
-                              {isRowEditable ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max={cwMax}
-                                  value={r && r.cw !== undefined ? r.cw : ''}
-                                  disabled={isEditDisabled}
-                                  onChange={(e) => handleInlineGradeChange(item.student.id, 'cw', e.target.value)}
-                                  className="w-16 p-1 border border-slate-200 focus:border-indigo-500 rounded text-center text-xs font-bold outline-none bg-slate-50/50 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
-                                  placeholder="0"
-                                />
-                              ) : (
-                                r && r.cw !== undefined ? r.cw : '-'
-                              )}
-                            </td>
-                            <td className="p-3 text-center font-medium text-slate-600">
-                              {isRowEditable ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max={hwMax}
-                                  value={r && r.hw !== undefined ? r.hw : ''}
-                                  disabled={isEditDisabled}
-                                  onChange={(e) => handleInlineGradeChange(item.student.id, 'hw', e.target.value)}
-                                  className="w-16 p-1 border border-slate-200 focus:border-indigo-500 rounded text-center text-xs font-bold outline-none bg-slate-50/50 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
-                                  placeholder="0"
-                                />
-                              ) : (
-                                r && r.hw !== undefined ? r.hw : '-'
-                              )}
-                            </td>
-                            <td className="p-3 text-center font-medium text-slate-600">
-                              {isRowEditable ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max={gwMax}
-                                  value={r && r.gw !== undefined ? r.gw : ''}
-                                  disabled={isEditDisabled}
-                                  onChange={(e) => handleInlineGradeChange(item.student.id, 'gw', e.target.value)}
-                                  className="w-16 p-1 border border-slate-200 focus:border-indigo-500 rounded text-center text-xs font-bold outline-none bg-slate-50/50 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
-                                  placeholder="0"
-                                />
-                              ) : (
-                                r && r.gw !== undefined ? r.gw : '-'
-                              )}
-                            </td>
-                            <td className="p-3 text-center font-medium text-slate-600">
-                              {isRowEditable ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max={pwMax}
-                                  value={r && r.pw !== undefined ? r.pw : ''}
-                                  disabled={isEditDisabled}
-                                  onChange={(e) => handleInlineGradeChange(item.student.id, 'pw', e.target.value)}
-                                  className="w-16 p-1 border border-slate-200 focus:border-indigo-500 rounded text-center text-xs font-bold outline-none bg-slate-50/50 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
-                                  placeholder="0"
-                                />
-                              ) : (
-                                r && r.pw !== undefined ? r.pw : '-'
-                              )}
-                            </td>
-                            <td className="p-3 text-center font-medium text-slate-600">
-                              {isRowEditable ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max={cpMax}
-                                  value={r && r.cp !== undefined ? r.cp : ''}
-                                  disabled={isEditDisabled}
-                                  onChange={(e) => handleInlineGradeChange(item.student.id, 'cp', e.target.value)}
-                                  className="w-16 p-1 border border-slate-200 focus:border-indigo-500 rounded text-center text-xs font-bold outline-none bg-slate-50/50 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
-                                  placeholder="0"
-                                />
-                              ) : (
-                                r && r.cp !== undefined ? r.cp : '-'
-                              )}
-                            </td>
-                            <td className="p-3 text-center font-medium text-slate-600">
-                              {isRowEditable ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max={mexamMax}
-                                  value={r && r.mid !== undefined ? r.mid : ''}
-                                  disabled={isEditDisabled}
-                                  onChange={(e) => handleInlineGradeChange(item.student.id, 'mid', e.target.value)}
-                                  className="w-16 p-1 border border-slate-200 focus:border-indigo-500 rounded text-center text-xs font-bold outline-none bg-slate-50/50 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
-                                  placeholder="0"
-                                />
-                              ) : (
-                                r && r.mid !== undefined ? r.mid : '-'
-                              )}
-                            </td>
-                            <td className="p-3 text-center font-medium text-slate-600">
-                              {isRowEditable ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max={fexamMax}
-                                  value={r && r.final !== undefined ? r.final : ''}
-                                  disabled={isEditDisabled}
-                                  onChange={(e) => handleInlineGradeChange(item.student.id, 'final', e.target.value)}
-                                  className="w-16 p-1 border border-slate-200 focus:border-indigo-500 rounded text-center text-xs font-bold outline-none bg-slate-50/50 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
-                                  placeholder="0"
-                                />
-                              ) : (
-                                r && r.final !== undefined ? r.final : '-'
-                              )}
-                            </td>
+                                                         {getSubjectAssessmentsList().map((ass: any) => {
+                               const val = r ? r[ass.id] : undefined;
+                               return (
+                                 <td key={ass.id} className="p-3 text-center font-medium text-slate-600">
+                                   {isRowEditable ? (
+                                     <input
+                                       type="number"
+                                       min="0"
+                                       max={ass.maxMark}
+                                       value={val !== undefined ? val : ''}
+                                       disabled={isEditDisabled}
+                                       onChange={(e) => handleInlineGradeChange(item.student.id, ass.id, e.target.value)}
+                                       className="w-16 p-1 border border-slate-200 focus:border-indigo-500 rounded text-center text-xs font-bold outline-none bg-slate-50/50 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                       placeholder="0"
+                                     />
+                                   ) : (
+                                     val !== undefined ? val : '-'
+                                   )}
+                                 </td>
+                               );
+                             })}
                             <td className="p-3 text-center">
                               {r ? (
                                 <span className={'px-2 py-0.5 rounded text-xs font-black ' + (r.total >= 85 ? 'bg-emerald-50 text-emerald-800 border border-emerald-100' : r.total >= 50 ? 'bg-indigo-50 text-indigo-800 border border-indigo-100' : 'bg-rose-50 text-rose-800 border border-rose-100')}>
