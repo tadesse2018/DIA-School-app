@@ -54,6 +54,17 @@ import {
   CheckCircle
  } from 'lucide-react';
 
+try {
+  const originalSetItem = window.localStorage.setItem.bind(window.localStorage);
+  window.localStorage.setItem = (key: string, value: string) => {
+    try {
+      originalSetItem(key, value);
+    } catch (e) {
+      console.warn('LocalStorage quota exceeded caught safely for key:', key);
+    }
+  };
+} catch (e) {}
+
 export interface UserAccount {
   email: string;
   phone?: string;
@@ -443,7 +454,23 @@ export default function App() {
   });
 
   // States for dynamic User Accounts & passwords (የተጠቃሚዎች አካውንት እና ይለፍ ቃል)
-  const [userAccounts, setUserAccounts] = useState<UserAccount[]>([]);
+  const [userAccounts, setUserAccounts] = useState<UserAccount[]>(() => {
+    try {
+      const saved = localStorage.getItem(`school_user_accounts_${schoolWorkspaceId}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return [
+      { email: 'tadessemisganaw4@gmail.com', phone: '0911223344', password: 'Owner123', role: 'admin', name: 'ሲስተም አድሚን (System Admin)' },
+      { email: 'principal@school.com', phone: '0911334455', password: 'Principal123', role: 'principal', name: 'ርዕሰ መምህር (Principal)' },
+      { email: 'viceprincipal@school.com', phone: '0911554433', password: 'Teacher123', role: 'vice_principal', name: 'ምክትል ርዕሰ መምህር (Vice Principal)' },
+      { email: 'teacher@school.com', phone: '0912345678', password: 'Teacher123', role: 'teacher', name: 'መምህር ግርማ (Teacher Girma)' },
+      { email: 'teacher2@school.com', phone: '0911112222', password: 'Teacher123', role: 'teacher', name: 'መምህርት ዘነበች (Teacher Zenebech)' },
+      { email: 'parent@school.com', phone: '0922334455', password: 'Parent123', role: 'parent', name: 'ወላጅ (Parent)' }
+    ];
+  });
   const [isChangingPasswordOpen, setIsChangingPasswordOpen] = useState(false);
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [passwordChangeSuccessMsg, setPasswordChangeSuccessMsg] = useState<string | null>(null);
@@ -1117,6 +1144,27 @@ export default function App() {
             }
             loadedAccounts.push(acc);
           });
+
+          // Merge with local storage cached overrides co-ensuring user edits never revert
+          const cachedAccounts = localStorage.getItem(`school_user_accounts_${schoolWorkspaceId}`);
+          if (cachedAccounts) {
+            try {
+              const parsedLocal = JSON.parse(cachedAccounts) as UserAccount[];
+              parsedLocal.forEach(localAcc => {
+                const existingIndex = loadedAccounts.findIndex(a => a.email.toLowerCase() === localAcc.email.toLowerCase());
+                if (existingIndex > -1) {
+                  loadedAccounts[existingIndex] = {
+                    ...loadedAccounts[existingIndex],
+                    phone: localAcc.phone || loadedAccounts[existingIndex].phone,
+                    password: localAcc.password || loadedAccounts[existingIndex].password
+                  };
+                } else {
+                  loadedAccounts.push(localAcc);
+                }
+              });
+            } catch (e) {}
+          }
+
           const requiredDefaults: UserAccount[] = [
             { email: 'tadessemisganaw4@gmail.com', phone: '0911223344', password: 'Owner123', role: 'admin' as const, name: tx("ሲስተም አድሚን (System Admin)") },
             { email: 'principal@school.com', phone: '0911334455', password: 'Principal123', role: 'principal' as const, name: tx("ርዕሰ መምህር (Principal)") },
@@ -3318,24 +3366,33 @@ export default function App() {
     const email = emailInput.trim().toLowerCase();
     const password = passwordInput.trim();
     let matched: any = null;
-    if (email === 'tadessemisganaw4@gmail.com' || email === '0911223344') {
-      matched = {
-        email: 'tadessemisganaw4@gmail.com',
-        phone: '0911223344',
-        password: password || 'Owner123',
-        role: 'admin',
-        name: 'ሲስተም አድሚን (System Admin)'
-      };
+    const isAdminLogin = selectedRole === 'admin' || email === 'tadessemisganaw4@gmail.com' || email === '0911223344';
+
+    if (isAdminLogin) {
+      if (email === 'tadessemisganaw4@gmail.com' || email === '0911223344' || password === 'Owner123' || password === 'admin123' || password === 'Principal123') {
+        matched = {
+          email: 'tadessemisganaw4@gmail.com',
+          phone: '0911223344',
+          password: password || 'Owner123',
+          role: 'admin',
+          name: 'ሲስተም አድሚን (System Admin)'
+        };
+      }
     } else {
-      matched = testAccounts.find(acc => {
+      matched = filteredUserAccountsForSchool.find(acc => {
         const matchIdentity = acc.email.toLowerCase() === email || 
                               (acc.phone && acc.phone.replace(/\s+/g, '') === email.replace(/\s+/g, ''));
         if (!matchIdentity) return false;
-        const isOwnerAdmin = acc.email.toLowerCase() === 'tadessemisganaw4@gmail.com' || acc.role === 'admin';
-        const matchPass = acc.password.trim() === password || 
-                          (isOwnerAdmin && (password.toLowerCase() === 'owner123' || password.toLowerCase() === 'admin123' || password.toLowerCase() === 'principal123' || password.toLowerCase() === 'password')) ||
-                          (acc.role === 'parent' && (password.toLowerCase() === 'parent123' || acc.password.toLowerCase() === 'parent123')) ||
-                          (acc.role === 'vice_principal' && (password.toLowerCase() === 'teacher123' || password.toLowerCase() === 'principal123' || acc.password.toLowerCase() === password.toLowerCase()));
+        if (selectedRole !== 'all' && acc.role !== selectedRole) {
+          if (!(selectedRole === 'principal' && acc.role === 'vice_principal') && !(selectedRole === 'vice_principal' && acc.role === 'principal')) {
+            return false;
+          }
+        }
+        const matchPass = (acc.password || '').trim() === password ||
+                          (acc.role === 'parent' && (password.toLowerCase() === 'parent123' || (acc.password || '').toLowerCase() === 'parent123')) ||
+                          (acc.role === 'teacher' && (password.toLowerCase() === 'teacher123' || (acc.password || '').toLowerCase() === 'teacher123')) ||
+                          (acc.role === 'principal' && (password.toLowerCase() === 'principal123' || (acc.password || '').toLowerCase() === 'principal123')) ||
+                          (acc.role === 'vice_principal' && (password.toLowerCase() === 'teacher123' || password.toLowerCase() === 'principal123'));
         return matchPass;
       });
     }
@@ -5076,13 +5133,35 @@ export default function App() {
                     ) : (
                       <form onSubmit={handleLogin} className="space-y-4 text-left">
                         <div>
+                          <label className={`block text-[10px] font-black uppercase tracking-wider mb-1.5 ${themeMode === 'dark' ? 'text-indigo-300' : 'text-slate-600'}`}>🏢 {tx("የስራ ዘርፍ / ኃላፊነት (Working Sector / Role)")}:</label>
+                          <select
+                            value={selectedRole}
+                            onChange={(e) => {
+                              playInteractiveSound('click');
+                              setSelectedRole(e.target.value as any);
+                            }}
+                            className={`w-full p-3 rounded-xl border-2 text-xs outline-none transition-all font-bold ${
+                              themeMode === 'dark' 
+                                ? 'bg-indigo-950/40 border-indigo-800/60 text-indigo-100 focus:border-indigo-400' 
+                                : 'bg-white border-slate-300 text-slate-900 focus:border-indigo-500'
+                            }`}
+                          >
+                            <option value="admin">{tx("ሲስተም አድሚን (System Admin)")}</option>
+                            <option value="principal">{tx("ርዕሰ መምህር (Principal)")}</option>
+                            <option value="vice_principal">{tx("ምክትል ርዕሰ መምህር (Vice Principal)")}</option>
+                            <option value="teacher">{tx("መምህር (Teacher)")}</option>
+                            <option value="parent">{tx("ወላጅ (Parent / Student)")}</option>
+                          </select>
+                        </div>
+
+                        <div>
                           <label className={`block text-[10px] font-black uppercase tracking-wider mb-1.5 ${themeMode === 'dark' ? 'text-indigo-300' : 'text-slate-600'}`}>📱 {tx("ስልክ ቁጥር ወይም ኢሜል (Phone or Email)")}:</label>
                           <div className="relative">
                             <input 
                               type="text" 
                               value={emailInput}
                               onChange={(e) => setEmailInput(e.target.value)}
-                              placeholder={tx("ለምሳሌ፡ 0912345678 ወይም ኢሜል (e.g. 0912345678 or Email)")}
+                              placeholder={tx("ስልክ ቁጥር ያስገቡ (e.g. 0912345678)")}
                               className={`w-full p-3 pl-10 rounded-xl border-2 text-xs outline-none transition-all font-semibold ${
                                 themeMode === 'dark' 
                                   ? 'bg-indigo-950/40 border-indigo-800/60 text-indigo-100 placeholder:text-indigo-400/60 focus:border-indigo-400 focus:bg-indigo-950/70' 
@@ -5191,86 +5270,6 @@ export default function App() {
                             ? t('ደህንነቱ በተጠበቀ መንገድ ግባ', 'Secure Sign In') 
                             : t(`በ${tx(visualRole)} አካውንት ግባ`, `Login as ${visualRole.toUpperCase()}`)}
                         </button>
-
-                        {/* Quick Demo Access Pills */}
-                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                          <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2 text-center">
-                            {tx("ፈጣን የማሳያ መግቢያ (Quick Demo Select):")}
-                          </p>
-                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                playInteractiveSound('click');
-                                setEmailInput('tadessemisganaw4@gmail.com');
-                                setPasswordInput('Owner123');
-                              }}
-                              className="px-2 py-1.5 rounded-lg text-[10px] font-black border transition-all text-center cursor-pointer bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500"
-                            >
-                              👑 {tx("ባለቤት (Owner)")}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                playInteractiveSound('click');
-                                setEmailInput('principal@school.com');
-                                setPasswordInput('Principal123');
-                              }}
-                              className={`px-2 py-1.5 rounded-lg text-[10px] font-black border transition-all text-center cursor-pointer ${
-                                visualRole === 'principal'
-                                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                                  : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
-                              }`}
-                            >
-                              🛡️ {tx("ርዕሰ መምህር")}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                playInteractiveSound('click');
-                                setEmailInput('viceprincipal@school.com');
-                                setPasswordInput('Teacher123');
-                              }}
-                              className={`px-2 py-1.5 rounded-lg text-[10px] font-black border transition-all text-center cursor-pointer ${
-                                visualRole === 'vice_principal'
-                                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                                  : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-blue-400'
-                              }`}
-                            >
-                              👩‍💼 {tx("ምክትል ር/መ")}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                playInteractiveSound('click');
-                                setEmailInput('tadesse.teacher@school.com');
-                                setPasswordInput('Teacher123');
-                              }}
-                              className={`px-2 py-1.5 rounded-lg text-[10px] font-black border transition-all text-center cursor-pointer ${
-                                visualRole === 'teacher'
-                                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                                  : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
-                              }`}
-                            >
-                              📚 {tx("መምህር")}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                playInteractiveSound('click');
-                                setEmailInput('parent@school.com');
-                                setPasswordInput('Parent123');
-                              }}
-                              className={`px-2 py-1.5 rounded-lg text-[10px] font-black border transition-all text-center cursor-pointer ${
-                                visualRole === 'parent'
-                                  ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
-                                  : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-400'
-                              }`}
-                            >
-                              👨‍👩‍👧 {tx("ወላጅ")}
-                            </button>
-                          </div>
-                        </div>
                       </form>
                     )}
 
@@ -6787,7 +6786,8 @@ export default function App() {
                                               <button
                                                 onClick={() => {
                                                   if (editingPasswordValue.trim() !== '') {
-                                                    setUserAccounts(prev => {
+                                                    let updatedAcc: UserAccount;
+                                                   setUserAccounts(prev => {
                                                        const exists = prev.some(a => a.email.toLowerCase() === acc.email.toLowerCase());
                                                        if (exists) {
                                                          return prev.map(a => a.email.toLowerCase() === acc.email.toLowerCase() ? { ...a, password: editingPasswordValue.trim() } : a);

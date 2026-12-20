@@ -926,8 +926,8 @@ export const ClassSetupSection: React.FC<ClassSetupSectionProps> = ({
                       }
                       return true;
                     })
-                    .map((cls) => (
-                      <tr key={cls.id} className="hover:bg-indigo-50/20 dark:hover:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 text-slate-800 dark:text-slate-200 transition-colors">
+                    .map((cls, index) => (
+                      <tr key={`${cls.id}-${index}`} className="hover:bg-indigo-50/20 dark:hover:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 text-slate-800 dark:text-slate-200 transition-colors">
                         <td className="p-3 font-mono font-bold text-indigo-700 dark:text-indigo-400 text-xs">{cls.id}</td>
                         <td className="p-3 font-black text-slate-900 dark:text-white">
                           {cls.grade} - {cls.section}
@@ -1196,13 +1196,13 @@ export const ClassSetupSection: React.FC<ClassSetupSectionProps> = ({
 
           {/* CLASS-BY-CLASS SUBJECT MANAGEMENT CARDS */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {filteredClassesForSubjects.map(cls => {
+            {filteredClassesForSubjects.map((cls, index) => {
               const classStudents = students.filter(s => s.grade === cls.grade && s.section === cls.section);
               const inlineInput = quickAddInputs[cls.id] || { text: '', applyToAll: false };
 
               return (
                 <div 
-                  key={cls.id}
+                  key={`${cls.id}-${index}`}
                   className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs space-y-4 hover:border-indigo-300 dark:hover:border-indigo-800 transition-all flex flex-col justify-between"
                 >
                   <div className="space-y-3">
