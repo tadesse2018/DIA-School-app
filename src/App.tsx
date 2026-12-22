@@ -4017,11 +4017,57 @@ export default function App() {
     }
   };
 
-  const handleEditStaff = (updatedStaff: StaffMember) => {
-    setStaffList(prev => prev.map(s => s.id === updatedStaff.id ? updatedStaff : s));
+  const handleEditStaff = async (updatedStaff: StaffMember) => {
+    setStaffList(prev => {
+      const next = prev.map(s => s.id === updatedStaff.id ? updatedStaff : s);
+      try {
+        localStorage.setItem(`school_staff_${schoolWorkspaceId}`, JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+
+    try {
+      const docId = updatedStaff.id || updatedStaff.email?.replace(/[^a-zA-Z0-9]/g, '_') || 'stf_unknown';
+      await setDoc(doc(db, 'schools', schoolWorkspaceId, 'staff', docId), cleanForFirestore(updatedStaff), { merge: true });
+    } catch (e) {
+      console.error('Firestore edit staff error:', e);
+    }
+
+    // Also update userAccounts role / name based on edited staff category and roleTitle
+    setUserAccounts(prev => {
+      const emailClean = (updatedStaff.email || `${updatedStaff.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`).toLowerCase();
+      const roleMapped = updatedStaff.category === 'Principal' || updatedStaff.category === 'Head Teacher' ? 'principal' :
+                         updatedStaff.category === 'Vice Principal' ? 'vice_principal' :
+                         updatedStaff.category === 'Administrator' ? 'admin' : 'teacher';
+      const expectedName = `${updatedStaff.name} (${updatedStaff.roleTitle || updatedStaff.category})`;
+
+      const exists = prev.some(a => a.email.toLowerCase() === emailClean);
+      let updated: UserAccount[];
+      if (exists) {
+        updated = prev.map(a => a.email.toLowerCase() === emailClean ? {
+          ...a,
+          name: expectedName,
+          role: roleMapped,
+          phone: updatedStaff.phone || a.phone
+        } : a);
+      } else {
+        updated = [...prev, {
+          email: updatedStaff.email || `${updatedStaff.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`,
+          phone: updatedStaff.phone || '',
+          password: 'Teacher123',
+          role: roleMapped,
+          name: expectedName
+        }];
+      }
+      try {
+        localStorage.setItem(`school_user_accounts_${schoolWorkspaceId}`, JSON.stringify(updated));
+      } catch (err) {}
+      return updated;
+    });
+
     const matchedTeacher = teachers.find(t => t.id === updatedStaff.id || (t.email && t.email.toLowerCase() === updatedStaff.email?.toLowerCase()));
     if (matchedTeacher) {
-      handleEditTeacher({
+      await handleEditTeacher({
         ...matchedTeacher,
         name: updatedStaff.name,
         phone: updatedStaff.phone,
@@ -4052,7 +4098,13 @@ export default function App() {
         registeredBy: 'Principal',
         timestamp: new Date().toISOString()
       };
-      setTeachers(prev => [newTeacher, ...prev]);
+      setTeachers(prev => {
+        const next = [newTeacher, ...prev];
+        try {
+          localStorage.setItem(`school_teachers_${schoolWorkspaceId}`, JSON.stringify(next));
+        } catch (e) {}
+        return next;
+      });
     }
   };
 
