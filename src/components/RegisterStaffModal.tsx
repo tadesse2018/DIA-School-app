@@ -92,6 +92,7 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({
   // Comprehensive available subjects with Afaan Oromo and Moral prominently included
   const availableSubjects: string[] = useMemo(() => {
     const rawList = [
+      'None (ምንም የለም)',
       'Afaan Oromo',
       'Moral Education',
       'Mathematics',
@@ -184,6 +185,7 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({
         setEducationLevel('Diploma');
         setBaseSalary('7500');
         setAssignedArea('Classrooms Block');
+        setSelectedSubjects(['None (ምንም የለም)']);
         break;
       case 'Administrator':
         setRoleTitle(tx('የአስተዳደር ኦፊሰር (Administrative Officer / Registrar)'));
@@ -221,14 +223,23 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({
 
   const handleSubjectToggle = (subj: string) => {
     playInteractiveSound('click');
-    if (selectedSubjects.includes(subj)) {
-      if (selectedSubjects.length === 1) {
+    if (subj === 'None (ምንም የለም)') {
+      setSelectedSubjects(['None (ምንም የለም)']);
+      return;
+    }
+    let current = selectedSubjects.filter(s => s !== 'None (ምንም የለም)');
+    if (current.includes(subj)) {
+      if (current.length === 1 && selectedCategory !== 'Assistant Teacher') {
         alert(tx('እባክዎን ቢያንስ አንድ የትምህርት አይነት ይምረጡ (Select at least one subject)'));
         return;
       }
-      setSelectedSubjects(selectedSubjects.filter(s => s !== subj));
+      current = current.filter(s => s !== subj);
+      if (current.length === 0 && selectedCategory === 'Assistant Teacher') {
+        current = ['None (ምንም የለም)'];
+      }
+      setSelectedSubjects(current);
     } else {
-      setSelectedSubjects([...selectedSubjects, subj]);
+      setSelectedSubjects([...current, subj]);
     }
   };
 
@@ -855,7 +866,7 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({
                   {/* ========================================================= */}
                   {/* --- TEACHER / VICE PRINCIPAL SUBJECT & CLASS ALLOCATION --- */}
                   {/* ========================================================= */}
-                  {(selectedCategory === 'Head Teacher' || selectedCategory === 'Main Teacher' || (selectedCategory === 'Vice Principal' && assignTeachingDuties)) && (
+                  {(selectedCategory === 'Head Teacher' || selectedCategory === 'Main Teacher' || selectedCategory === 'Assistant Teacher' || (selectedCategory === 'Vice Principal' && assignTeachingDuties)) && (
                     <div className="p-4 bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900/50 rounded-2xl space-y-4">
                       {/* Subject Selection Checkboxes as requested by user! */}
                       <div>

@@ -140,6 +140,7 @@ export const TeacherSection: React.FC<TeacherSectionProps> = ({
 
   const availableSubjects: string[] = useMemo(() => {
     const rawList = [
+      'None (ምንም የለም)',
       'Afaan Oromo',
       'Moral Education',
       'Mathematics',
@@ -1593,11 +1594,20 @@ export const TeacherSection: React.FC<TeacherSectionProps> = ({
                             type="button"
                             onClick={() => {
                               playInteractiveSound('click');
+                              if (sub === 'None (ምንም የለም)') {
+                                setEditSelectedSubjects(['None (ምንም የለም)']);
+                                return;
+                              }
+                              let current = editSelectedSubjects.filter(s => s !== 'None (ምንም የለም)');
                               if (isChecked) {
-                                if (editSelectedSubjects.length === 1) return;
-                                setEditSelectedSubjects(editSelectedSubjects.filter(s => s !== sub));
+                                if (current.length === 1 && editCategory !== 'Assistant Teacher') return;
+                                current = current.filter(s => s !== sub);
+                                if (current.length === 0 && editCategory === 'Assistant Teacher') {
+                                  current = ['None (ምንም የለም)'];
+                                }
+                                setEditSelectedSubjects(current);
                               } else {
-                                setEditSelectedSubjects([...editSelectedSubjects, sub]);
+                                setEditSelectedSubjects([...current, sub]);
                               }
                             }}
                             className={`flex items-center gap-2 text-left p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${

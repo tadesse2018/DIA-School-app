@@ -4066,45 +4066,42 @@ export default function App() {
     });
 
     const matchedTeacher = teachers.find(t => t.id === updatedStaff.id || (t.email && t.email.toLowerCase() === updatedStaff.email?.toLowerCase()));
-    if (matchedTeacher) {
-      await handleEditTeacher({
-        ...matchedTeacher,
-        name: updatedStaff.name,
-        phone: updatedStaff.phone,
-        email: updatedStaff.email || matchedTeacher.email,
-        photo: updatedStaff.photo,
-        educationLevel: updatedStaff.educationLevel || matchedTeacher.educationLevel,
-        subjects: updatedStaff.subjects || matchedTeacher.subjects,
-        assignedClass: updatedStaff.assignedClass || matchedTeacher.assignedClass,
-        assignedSection: updatedStaff.assignedSection || matchedTeacher.assignedSection,
-        classAllocations: updatedStaff.classAllocations || matchedTeacher.classAllocations,
-        isHomeroomTeacher: updatedStaff.isHomeroomTeacher ?? matchedTeacher.isHomeroomTeacher
-      });
-    } else if (updatedStaff.subjects && updatedStaff.subjects.length > 0 && updatedStaff.assignedClass) {
-      // If staff (e.g. Vice Principal) was newly assigned teaching duties, register into teachers state
-      const newTeacher: Teacher = {
+    const isTeachingRole = updatedStaff.category === 'Head Teacher' || updatedStaff.category === 'Main Teacher' || updatedStaff.category === 'Assistant Teacher';
+
+    if (isTeachingRole) {
+      const teacherObj: Teacher = {
         id: updatedStaff.id,
         name: updatedStaff.name,
-        gender: (updatedStaff as any).gender || 'Female',
-        educationLevel: updatedStaff.educationLevel || 'Degree',
+        gender: (updatedStaff as any).gender || matchedTeacher?.gender || 'Female',
+        age: updatedStaff.age || matchedTeacher?.age,
+        educationLevel: updatedStaff.educationLevel || matchedTeacher?.educationLevel || 'Degree',
         phone: updatedStaff.phone,
-        email: updatedStaff.email || `${updatedStaff.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`,
-        photo: updatedStaff.photo,
-        subjects: updatedStaff.subjects,
-        assignedClass: updatedStaff.assignedClass,
-        assignedSection: updatedStaff.assignedSection || 'A',
-        classAllocations: updatedStaff.classAllocations || [{ grade: updatedStaff.assignedClass, section: updatedStaff.assignedSection || 'A', subjects: updatedStaff.subjects }],
-        isHomeroomTeacher: !!updatedStaff.isHomeroomTeacher,
-        registeredBy: 'Principal',
-        timestamp: new Date().toISOString()
+        email: updatedStaff.email || matchedTeacher?.email || `${updatedStaff.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`,
+        photo: updatedStaff.photo || matchedTeacher?.photo,
+        subjects: updatedStaff.subjects && updatedStaff.subjects.length > 0 ? updatedStaff.subjects : (matchedTeacher?.subjects || ['Mathematics']),
+        assignedClass: updatedStaff.assignedClass || matchedTeacher?.assignedClass || 'Grade 1',
+        assignedSection: updatedStaff.assignedSection || matchedTeacher?.assignedSection || 'A',
+        classAllocations: updatedStaff.classAllocations || matchedTeacher?.classAllocations || [{ grade: 'Grade 1', section: 'A', subjects: ['Mathematics'] }],
+        isHomeroomTeacher: updatedStaff.isHomeroomTeacher ?? matchedTeacher?.isHomeroomTeacher ?? false,
+        registeredBy: matchedTeacher?.registeredBy || 'Principal',
+        timestamp: matchedTeacher?.timestamp || new Date().toISOString()
       };
-      setTeachers(prev => {
-        const next = [newTeacher, ...prev];
+      if (matchedTeacher) {
+        await handleEditTeacher(teacherObj);
+      } else {
+        setTeachers(prev => {
+          const next = [teacherObj, ...prev];
+          try {
+            localStorage.setItem(`school_teachers_${schoolWorkspaceId}`, JSON.stringify(next));
+          } catch (e) {}
+          return next;
+        });
         try {
-          localStorage.setItem(`school_teachers_${schoolWorkspaceId}`, JSON.stringify(next));
-        } catch (e) {}
-        return next;
-      });
+          await setDoc(doc(db, 'schools', schoolWorkspaceId, 'teachers', teacherObj.id), cleanForFirestore(teacherObj));
+        } catch (e) {
+          console.error('Firestore add teacher on edit staff error:', e);
+        }
+      }
     }
   };
 
@@ -6713,22 +6710,42 @@ export default function App() {
                                               <button
                                                 onClick={async () => {
                                                   const newPhone = editingPhoneValue.trim();
+                                                  const updatedAcc = { email: acc.email, phone: newPhone, password: acc.password || 'Teacher123', role: acc.role, name: acc.name };
                                                   setUserAccounts(prev => {
                                                      const exists = prev.some(a => a.email.toLowerCase() === acc.email.toLowerCase());
+                                                     let next: UserAccount[];
                                                      if (exists) {
-                                                       return prev.map(a => a.email.toLowerCase() === acc.email.toLowerCase() ? { ...a, phone: newPhone } : a);
+                                                       next = prev.map(a => a.email.toLowerCase() === acc.email.toLowerCase() ? { ...a, phone: newPhone } : a);
                                                      } else {
-                                                       return [...prev, { email: acc.email, phone: newPhone, password: acc.password || 'Teacher123', role: acc.role, name: acc.name }];
+                                                       next = [...prev, updatedAcc];
                                                      }
+                                                     try {
+                                                       localStorage.setItem(`school_user_accounts_${schoolWorkspaceId}`, JSON.stringify(next));
+                                                     } catch (e) {}
+                                                     return next;
                                                    });
+
+                                                  try {
+                                                    const docId = acc.email.replace(/\./g, '_');
+                                                    await setDoc(doc(db, 'schools', schoolWorkspaceId, 'userAccounts', docId), updatedAcc, { merge: true });
+                                                  } catch (e) {
+                                                    console.error('Firestore save user account phone error:', e);
+                                                  }
                                                   
-                                                  if (acc.role === 'teacher') {
+                                                  if (acc.role === 'teacher' || acc.role === 'principal' || acc.role === 'vice_principal') {
                                                     const t = teachers.find(t => {
                                                       const tEmail = t.email || `${t.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`;
                                                       return tEmail.toLowerCase() === acc.email.toLowerCase();
                                                     });
                                                     if (t) {
                                                       await handleEditTeacher({ ...t, phone: newPhone });
+                                                    }
+                                                    const stf = staffList.find(s => {
+                                                      const sEmail = s.email || `${s.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`;
+                                                      return sEmail.toLowerCase() === acc.email.toLowerCase();
+                                                    });
+                                                    if (stf) {
+                                                      await handleEditStaff({ ...stf, phone: newPhone });
                                                     }
                                                   } else if (acc.role === 'parent') {
                                                     const parentStudents = students.filter(s => s.parentEmail && s.parentEmail.toLowerCase() === acc.email.toLowerCase());
@@ -6792,24 +6809,38 @@ export default function App() {
                                             <div className="flex items-center justify-center gap-1 animate-fadeIn">
                                               <span className="text-[10px] text-rose-600 font-bold block">{lang === 'am' ? tx("ይለፍ ቃል ይመለስ?") : 'Reset?'}</span>
                                               <button
-                                                onClick={() => {
+                                                onClick={async () => {
                                                   let defaultPass = 'Parent123';
                                                   if (acc.role === 'principal') {
                                                     defaultPass = 'Principal123';
-                                                  } else if (acc.role === 'teacher') {
+                                                  } else if (acc.role === 'teacher' || acc.role === 'vice_principal') {
                                                     defaultPass = 'Teacher123';
                                                   } else if (acc.role === 'parent') {
                                                     const parentStud = students.find(s => s.parentEmail && s.parentEmail.toLowerCase() === acc.email.toLowerCase());
                                                     defaultPass = parentStud ? generateParentPassword(parentStud.name) : 'parent123';
                                                   }
+                                                  const updatedAcc = { email: acc.email, phone: acc.phone || '', password: defaultPass, role: acc.role, name: acc.name };
                                                   setUserAccounts(prev => {
                                                      const exists = prev.some(a => a.email.toLowerCase() === acc.email.toLowerCase());
+                                                     let next: UserAccount[];
                                                      if (exists) {
-                                                       return prev.map(a => a.email.toLowerCase() === acc.email.toLowerCase() ? { ...a, password: defaultPass } : a);
+                                                       next = prev.map(a => a.email.toLowerCase() === acc.email.toLowerCase() ? { ...a, password: defaultPass } : a);
                                                      } else {
-                                                       return [...prev, { email: acc.email, phone: acc.phone || '', password: defaultPass, role: acc.role, name: acc.name }];
+                                                       next = [...prev, updatedAcc];
                                                      }
+                                                     try {
+                                                       localStorage.setItem(`school_user_accounts_${schoolWorkspaceId}`, JSON.stringify(next));
+                                                     } catch (e) {}
+                                                     return next;
                                                    });
+
+                                                  try {
+                                                    const docId = acc.email.replace(/\./g, '_');
+                                                    await setDoc(doc(db, 'schools', schoolWorkspaceId, 'userAccounts', docId), updatedAcc, { merge: true });
+                                                  } catch (e) {
+                                                    console.error('Firestore reset user account password error:', e);
+                                                  }
+
                                                   playInteractiveSound('success');
                                                   setResetPasswordEmail(null);
                                                 }}
