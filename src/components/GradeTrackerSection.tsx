@@ -255,8 +255,20 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
     return false;
   }, [currentUserRole, currentTeacher]);
 
-  const [selectedGrade, setSelectedGrade] = useState('All');
-  const [selectedSection, setSelectedSection] = useState('A');
+  const [selectedGrade, setSelectedGrade] = useState(() => {
+    if (currentTeacher?.assignedClass) return currentTeacher.assignedClass;
+    if (Array.isArray(currentTeacher?.classAllocations) && currentTeacher?.classAllocations[0]?.grade) {
+      return currentTeacher.classAllocations[0].grade;
+    }
+    return schoolConfig?.schoolLevel === 'secondary' ? 'Grade 9' : 'Grade 1';
+  });
+  const [selectedSection, setSelectedSection] = useState(() => {
+    if (currentTeacher?.assignedSection) return currentTeacher.assignedSection;
+    if (Array.isArray(currentTeacher?.classAllocations) && currentTeacher?.classAllocations[0]?.section) {
+      return currentTeacher.classAllocations[0].section;
+    }
+    return 'A';
+  });
 
   // Available options defined early
   const gradeOptions = useMemo(() => {
@@ -1080,10 +1092,12 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
   // Filter students by chosen Grade and Section & search query
   const filteredStudents = useMemo(() => {
     let result = students;
-    if (selectedGrade !== 'All') {
+    if (selectedGrade && selectedGrade !== 'All') {
       result = result.filter(s => s.grade === selectedGrade);
     }
-    result = result.filter(s => s.section === selectedSection);
+    if (selectedSection && selectedSection !== 'All') {
+      result = result.filter(s => s.section === selectedSection);
+    }
     if (studentSearchQuery.trim()) {
       const q = studentSearchQuery.toLowerCase().trim();
       result = result.filter(s => 
@@ -1097,10 +1111,12 @@ export const GradeTrackerSection: React.FC<GradeTrackerSectionProps> = ({
   // Stable sorted student list for the selected grade and section to give them a consistent serial number (ተራ ቁጥር)
   const sectionAlphabeticalStudents = useMemo(() => {
     let result = students;
-    if (selectedGrade !== 'All') {
+    if (selectedGrade && selectedGrade !== 'All') {
       result = result.filter(s => s.grade === selectedGrade);
     }
-    result = result.filter(s => s.section === selectedSection);
+    if (selectedSection && selectedSection !== 'All') {
+      result = result.filter(s => s.section === selectedSection);
+    }
     return sortStudents(result);
   }, [students, selectedGrade, selectedSection, studentSortBy]);
 

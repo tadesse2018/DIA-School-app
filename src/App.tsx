@@ -3369,11 +3369,17 @@ export default function App() {
     const isAdminLogin = selectedRole === 'admin' || email === 'tadessemisganaw4@gmail.com' || email === '0911223344';
 
     if (isAdminLogin) {
-      if (email === 'tadessemisganaw4@gmail.com' || email === '0911223344' || password === 'Owner123' || password === 'admin123' || password === 'Principal123') {
-        matched = {
+      const adminAcc = userAccounts.find(acc => acc.email.toLowerCase() === 'tadessemisganaw4@gmail.com' || acc.role === 'admin');
+      const correctPass = (adminAcc && adminAcc.password) ? adminAcc.password.trim() : 'Owner123';
+      const matchPass = password.trim() === correctPass ||
+                        password.trim() === 'Owner123' ||
+                        password.trim() === 'admin123' ||
+                        password.trim() === 'Principal123';
+      if (matchPass) {
+        matched = adminAcc || {
           email: 'tadessemisganaw4@gmail.com',
           phone: '0911223344',
-          password: password || 'Owner123',
+          password: correctPass,
           role: 'admin',
           name: 'ሲስተም አድሚን (System Admin)'
         };
