@@ -631,7 +631,17 @@ export const TeacherSection: React.FC<TeacherSectionProps> = ({
         email: editEmail.trim() || undefined,
         photo: editPhoto || undefined,
         category: editCategory as any,
-        roleTitle: editRoleTitle.trim() || (isTeacher ? (editIsHomeroom === 'Yes' ? 'ዋና መምህር / የክፍል ኃላፊ' : (editCategory === 'Assistant Teacher' ? 'ረዳት መምህር' : 'መምህር')) : editingStaffMember.roleTitle),
+        roleTitle: editRoleTitle.trim() || (
+          editCategory === 'Principal' ? 'ርዕሰ መምህር (Principal)' :
+          editCategory === 'Vice Principal' ? 'ምክትል ርዕሰ መምህር (Vice Principal)' :
+          editCategory === 'Head Teacher' ? 'ዋና መምህር (Head Teacher)' :
+          editCategory === 'Assistant Teacher' ? 'ረዳት መምህር (Assistant Teacher)' :
+          editCategory === 'Secretary' ? 'ዋና ፀሐፊ (Head Secretary)' :
+          editCategory === 'Finance' ? 'የፋይናንስ ባለሙያ (Finance & Accounting)' :
+          editCategory === 'Cleaner' ? 'የጽዳት ባለሙያ (Hygiene & Sanitation)' :
+          editCategory === 'Security Guard' ? 'የደህንነትና ጥበቃ አባል (Campus Security)' :
+          (isTeacher ? 'መምህር (Teacher)' : editingStaffMember.roleTitle || 'ሰራተኛ (Staff)')
+        ),
         baseSalary: editBaseSalary || editingStaffMember.baseSalary || 14000,
         dailyRate: Math.round((editBaseSalary || 14000) / 30),
         shift: editShift,

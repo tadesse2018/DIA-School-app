@@ -455,14 +455,7 @@ export default function App() {
 
   // States for dynamic User Accounts & passwords (የተጠቃሚዎች አካውንት እና ይለፍ ቃል)
   const [userAccounts, setUserAccounts] = useState<UserAccount[]>(() => {
-    try {
-      const saved = localStorage.getItem(`school_user_accounts_${schoolWorkspaceId}`);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (e) {}
-    return [
+    let baseAccounts = [
       { email: 'tadessemisganaw4@gmail.com', phone: '0911223344', password: 'Owner123', role: 'admin', name: 'ሲስተም አድሚን (System Admin)' },
       { email: 'principal@school.com', phone: '0911334455', password: 'Principal123', role: 'principal', name: 'ርዕሰ መምህር (Principal)' },
       { email: 'viceprincipal@school.com', phone: '0911554433', password: 'Teacher123', role: 'vice_principal', name: 'ምክትል ርዕሰ መምህር (Vice Principal)' },
@@ -470,6 +463,30 @@ export default function App() {
       { email: 'teacher2@school.com', phone: '0911112222', password: 'Teacher123', role: 'teacher', name: 'መምህርት ዘነበች (Teacher Zenebech)' },
       { email: 'parent@school.com', phone: '0922334455', password: 'Parent123', role: 'parent', name: 'ወላጅ (Parent)' }
     ];
+    try {
+      const saved = localStorage.getItem(`school_user_accounts_${schoolWorkspaceId}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) baseAccounts = parsed;
+      }
+    } catch (e) {}
+
+    try {
+      const overrides = JSON.parse(localStorage.getItem(`school_credentials_override_${schoolWorkspaceId}`) || '{}');
+      baseAccounts = baseAccounts.map(acc => {
+        const ov = overrides[acc.email.toLowerCase()];
+        if (ov) {
+          return {
+            ...acc,
+            phone: ov.phone !== undefined ? ov.phone : acc.phone,
+            password: ov.password !== undefined ? ov.password : acc.password
+          };
+        }
+        return acc;
+      });
+    } catch (e) {}
+
+    return baseAccounts;
   });
   const [isChangingPasswordOpen, setIsChangingPasswordOpen] = useState(false);
   const [newPasswordInput, setNewPasswordInput] = useState('');
@@ -758,91 +775,23 @@ export default function App() {
   const [staffList, setStaffList] = useState<StaffMember[]>(() => {
     const saved = localStorage.getItem(`school_staff_${schoolWorkspaceId}`);
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const cleaned = parsed.filter((s: StaffMember) => {
+            const id = (s.id || '').toUpperCase();
+            const name = (s.name || '').toLowerCase();
+            const isMockPreset = id === 'STF-HT-1001' || id === 'STF-VPR-102' || id === 'STF-SEC-103' || id === 'STF-AST-3768' || name.includes('alemu bekele') || name.includes('አለሙ በቀለ');
+            return !isMockPreset;
+          });
+          if (cleaned.length !== parsed.length) {
+            localStorage.setItem(`school_staff_${schoolWorkspaceId}`, JSON.stringify(cleaned));
+          }
+          return cleaned;
+        }
+      } catch (e) {}
     }
-    return [
-      {
-        id: 'STF-HT-1001',
-        name: 'ዶ/ር አለሙ በቀለ (Dr. Alemu Bekele)',
-        category: 'Head Teacher',
-        roleTitle: 'ርዕሰ መምህር (Head Teacher / Principal)',
-        educationLevel: 'PhD',
-        phone: '0911223344',
-        email: 'principal@school.com',
-        leadershipTenure: '6 Years (6 ዓመታት)',
-        appointedYear: '2020 / 2012 ዓ.ም',
-        leadershipPortfolio: 'Academic Governance, Staff Development, Board Liaison',
-        shift: 'Full Time (ሙሉ ቀን)',
-        assignedArea: 'Executive Principal Office',
-        registeredBy: 'System Admin',
-        timestamp: new Date().toISOString()
-      },
-      {
-        id: 'STF-VPR-102',
-        name: 'ወ/ሮ ራሄል ኃይሉ (W/ro Rahel Hailu)',
-        category: 'Vice Principal',
-        roleTitle: 'ምክትል ርዕሰ መምህርት (Vice Principal - Academic & Discipline)',
-        educationLevel: 'Masters',
-        phone: '0911554433',
-        email: 'viceprincipal@school.com',
-        gender: 'Female',
-        age: 39,
-        subjects: ['Biology', 'Chemistry'],
-        assignedClass: 'Grade 7',
-        assignedSection: 'A',
-        classAllocations: [
-          { grade: 'Grade 7', section: 'A', subjects: ['Biology', 'Chemistry'] },
-          { grade: 'Grade 8', section: 'A', subjects: ['Biology'] }
-        ],
-        isHomeroomTeacher: false,
-        leadershipTenure: '4 Years (4 ዓመታት)',
-        appointedYear: '2022 / 2014 ዓ.ም',
-        leadershipPortfolio: 'Classroom scheduling, continuous assessments, discipline & teacher mentorship',
-        shift: 'Full Time (ሙሉ ቀን)',
-        assignedArea: 'Academic & Discipline Office (የም/ር/መምህር ቢሮ)',
-        baseSalary: 16000,
-        dailyRate: 533.3,
-        registeredBy: 'Principal',
-        timestamp: new Date().toISOString()
-      },
-      {
-        id: 'STF-ADM-2001',
-        name: 'ወ/ሮ ሮዛ ተሾመ (W/ro Roza Teshome)',
-        category: 'Administrator',
-        roleTitle: 'ዋና ሬጅስትራር (Senior Registrar)',
-        educationLevel: 'Degree',
-        phone: '0911334455',
-        email: 'registrar@school.com',
-        shift: 'Day Shift (የቀን ፈረቃ)',
-        assignedArea: 'Main Administration Block',
-        registeredBy: 'Principal',
-        timestamp: new Date().toISOString()
-      },
-      {
-        id: 'STF-SEC-3001',
-        name: 'አቶ ታምራት ታደሰ (Ato Tamirat Tadesse)',
-        category: 'Security Guard',
-        roleTitle: 'የደህንነትና ጥበቃ አባል (Campus Security)',
-        educationLevel: 'Certificate',
-        phone: '0911445566',
-        shift: 'Day Shift (የቀን ፈረቃ)',
-        assignedArea: 'Main Entrance Gate',
-        registeredBy: 'Principal',
-        timestamp: new Date().toISOString()
-      },
-      {
-        id: 'STF-CLN-4001',
-        name: 'ወ/ሮ ትዕግስት ወርቁ (W/ro Tigist Worku)',
-        category: 'Cleaner',
-        roleTitle: 'የጽዳት ባለሙያ (Hygiene & Sanitation)',
-        educationLevel: 'High School Complete (10/12)',
-        phone: '0911556677',
-        shift: 'Day Shift (የቀን ፈረቃ)',
-        assignedArea: 'Classroom Block & Hall',
-        registeredBy: 'Principal',
-        timestamp: new Date().toISOString()
-      }
-    ];
+    return [];
   });
   const [isRegisterStaffModalOpen, setIsRegisterStaffModalOpen] = useState(false);
   const [announcements, setAnnouncements] = useState<Announcement[]>(() => {
@@ -922,13 +871,22 @@ export default function App() {
     const cachedStaff = localStorage.getItem(`school_staff_${schoolWorkspaceId}`);
     let parsedStaff: StaffMember[] = [];
     if (cachedStaff !== null) {
-      try { parsedStaff = JSON.parse(cachedStaff); } catch (e) {}
+      try {
+        const raw = JSON.parse(cachedStaff);
+        if (Array.isArray(raw)) {
+          parsedStaff = raw.filter((s: StaffMember) => {
+            const id = (s.id || '').toUpperCase();
+            const name = (s.name || '').toLowerCase();
+            const isMockPreset = id === 'STF-HT-1001' || id === 'STF-VPR-102' || id === 'STF-SEC-103' || id === 'STF-AST-3768' || name.includes('alemu bekele') || name.includes('አለሙ በቀለ');
+            return !isMockPreset;
+          });
+          if (parsedStaff.length !== raw.length) {
+            localStorage.setItem(`school_staff_${schoolWorkspaceId}`, JSON.stringify(parsedStaff));
+          }
+        }
+      } catch (e) {}
     }
-    if ((!parsedStaff || parsedStaff.length < INITIAL_STAFF.length) && schoolWorkspaceId === 'diligent') {
-      parsedStaff = INITIAL_STAFF;
-      localStorage.setItem(`school_staff_${schoolWorkspaceId}`, JSON.stringify(INITIAL_STAFF));
-    }
-    setStaffList(parsedStaff.length > 0 ? parsedStaff : (schoolWorkspaceId === 'diligent' ? INITIAL_STAFF : []));
+    setStaffList(parsedStaff);
 
     const cachedAnnouncements = localStorage.getItem(`school_announcements_${schoolWorkspaceId}`);
     setAnnouncements(cachedAnnouncements ? JSON.parse(cachedAnnouncements) : (schoolWorkspaceId === 'diligent' ? INITIAL_ANNOUNCEMENTS : []));
@@ -1113,18 +1071,14 @@ export default function App() {
           }
         }
 
-        // Load staff
+        // Load staff from Cloud Firestore (Cloud Storage)
         try {
           const staffSnap = await getDocs(collection(db, 'schools', schoolWorkspaceId, 'staff'));
           const loadedStaff: StaffMember[] = [];
           staffSnap.forEach(doc => loadedStaff.push(doc.data() as StaffMember));
-          if (schoolWorkspaceId === 'diligent' && loadedStaff.length < INITIAL_STAFF.length) {
-            setStaffList(INITIAL_STAFF);
-            localStorage.setItem(`school_staff_${schoolWorkspaceId}`, JSON.stringify(INITIAL_STAFF));
-          } else if (loadedStaff.length > 0) {
+          if (loadedStaff.length > 0) {
             setStaffList(loadedStaff);
-          } else if (schoolWorkspaceId === 'diligent') {
-            setStaffList(INITIAL_STAFF);
+            localStorage.setItem(`school_staff_${schoolWorkspaceId}`, JSON.stringify(loadedStaff));
           }
         } catch (e: any) {
           console.warn('Loaded staff from local cache / storage (offline mode)', e);
@@ -1552,7 +1506,7 @@ export default function App() {
     if (isSyncing) return;
 
     let updated = false;
-    const newAccounts = [...userAccounts];
+    let newAccounts = [...userAccounts];
 
     // Check teachers
     teachers.forEach(t => {
@@ -1674,10 +1628,25 @@ export default function App() {
       }
     });
 
+    try {
+      const overrides = JSON.parse(localStorage.getItem(`school_credentials_override_${schoolWorkspaceId}`) || '{}');
+      newAccounts = newAccounts.map(acc => {
+        const ov = overrides[acc.email.toLowerCase()];
+        if (ov) {
+          return {
+            ...acc,
+            phone: ov.phone !== undefined ? ov.phone : acc.phone,
+            password: ov.password !== undefined ? ov.password : acc.password
+          };
+        }
+        return acc;
+      });
+    } catch (e) {}
+
     if (updated) {
       setUserAccounts(newAccounts);
     }
-  }, [teachers, staffList, students, isSyncing]);
+  }, [teachers, staffList, students, isSyncing, schoolWorkspaceId]);
 
   React.useEffect(() => {
     if (loadedWorkspaceId !== schoolWorkspaceId) return;
@@ -1904,10 +1873,17 @@ export default function App() {
       const email = (stf.email || `${stf.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`).toLowerCase();
       if (!deletedAccountEmails.includes(email) && !deletedAccountEmails.includes(stf.name.toLowerCase()) && !map.has(email)) {
         let role: any = 'teacher';
-        const roleLower = (stf.role || '').toLowerCase();
-        if (roleLower.includes('principal') || roleLower.includes('ርዕሰ')) role = 'principal';
-        else if (roleLower.includes('vice') || roleLower.includes('ምክትል')) role = 'vice_principal';
-        else if (roleLower.includes('admin') || roleLower.includes('አድሚን')) role = 'admin';
+        const cat = (stf.category || '').toLowerCase();
+        const roleTitle = (stf.roleTitle || '').toLowerCase();
+        if (cat === 'principal' || roleTitle.includes('principal') || roleTitle.includes('ርዕሰ') || roleTitle.includes('ስራ አስኪያጅ')) {
+          role = 'principal';
+        } else if (cat === 'vice principal' || roleTitle.includes('vice') || roleTitle.includes('ምክትል')) {
+          role = 'vice_principal';
+        } else if (cat === 'admin' || cat === 'administrator' || roleTitle.includes('admin') || roleTitle.includes('አድሚን')) {
+          role = 'admin';
+        } else {
+          role = 'teacher';
+        }
         map.set(email, {
           email: stf.email || `${stf.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`,
           phone: stf.phone || '0911223344',
@@ -1933,8 +1909,23 @@ export default function App() {
       }
     });
 
+    // Apply any credentials overrides so edited passwords and phone numbers never revert
+    try {
+      const overrides = JSON.parse(localStorage.getItem(`school_credentials_override_${schoolWorkspaceId}`) || '{}');
+      map.forEach((acc, emailKey) => {
+        const ov = overrides[emailKey];
+        if (ov) {
+          map.set(emailKey, {
+            ...acc,
+            phone: ov.phone !== undefined ? ov.phone : acc.phone,
+            password: ov.password !== undefined ? ov.password : acc.password
+          });
+        }
+      });
+    } catch (e) {}
+
     return Array.from(map.values());
-  }, [userAccounts, teachers, staffList, students, deletedAccountEmails]);
+  }, [userAccounts, teachers, staffList, students, deletedAccountEmails, schoolWorkspaceId]);
 
   // Form States: Student Registration (Principal)
   const [newStudentName, setNewStudentName] = useState('');
@@ -4021,6 +4012,42 @@ export default function App() {
     } catch (e) {
       console.error('Firestore edit teacher error:', e);
     }
+
+    // Also update userAccounts
+    setUserAccounts(prev => {
+      const emailClean = (updatedTeacher.email || `${updatedTeacher.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`).toLowerCase();
+      const exists = prev.some(a => a.email.toLowerCase() === emailClean);
+      let updated: UserAccount[];
+      if (exists) {
+        updated = prev.map(a => a.email.toLowerCase() === emailClean ? {
+          ...a,
+          name: updatedTeacher.name,
+          phone: updatedTeacher.phone || a.phone
+        } : a);
+      } else {
+        updated = [...prev, {
+          email: updatedTeacher.email || `${updatedTeacher.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`,
+          phone: updatedTeacher.phone || '',
+          password: 'Teacher123',
+          role: 'teacher',
+          name: updatedTeacher.name
+        }];
+      }
+      try {
+        localStorage.setItem(`school_user_accounts_${schoolWorkspaceId}`, JSON.stringify(updated));
+        const overrides = JSON.parse(localStorage.getItem(`school_credentials_override_${schoolWorkspaceId}`) || '{}');
+        overrides[emailClean] = { phone: updatedTeacher.phone || '', password: overrides[emailClean]?.password || 'Teacher123' };
+        localStorage.setItem(`school_credentials_override_${schoolWorkspaceId}`, JSON.stringify(overrides));
+      } catch (err) {}
+      return updated;
+    });
+
+    try {
+      const emailClean = (updatedTeacher.email || `${updatedTeacher.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`).toLowerCase();
+      const docId = emailClean.replace(/\./g, '_');
+      const accObj = { email: emailClean, phone: updatedTeacher.phone || '', name: updatedTeacher.name, role: 'teacher', password: 'Teacher123' };
+      await setDoc(doc(db, 'schools', schoolWorkspaceId, 'userAccounts', docId), accObj, { merge: true });
+    } catch (e) {}
   };
 
   const handleEditStaff = async (updatedStaff: StaffMember) => {
@@ -4042,9 +4069,11 @@ export default function App() {
     // Also update userAccounts role / name based on edited staff category and roleTitle
     setUserAccounts(prev => {
       const emailClean = (updatedStaff.email || `${updatedStaff.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`).toLowerCase();
-      const roleMapped = updatedStaff.category === 'Principal' || updatedStaff.category === 'Head Teacher' ? 'principal' :
-                         updatedStaff.category === 'Vice Principal' ? 'vice_principal' :
-                         updatedStaff.category === 'Administrator' ? 'admin' : 'teacher';
+      const cat = (updatedStaff.category || '').toLowerCase();
+      const roleTitle = (updatedStaff.roleTitle || '').toLowerCase();
+      const roleMapped = (cat === 'principal' || roleTitle.includes('principal') || roleTitle.includes('ርዕሰ') || roleTitle.includes('ስራ አስኪያጅ')) ? 'principal' :
+                         (cat === 'vice principal' || roleTitle.includes('vice') || roleTitle.includes('ምክትል')) ? 'vice_principal' :
+                         (cat === 'admin' || cat === 'administrator' || roleTitle.includes('admin')) ? 'admin' : 'teacher';
       const expectedName = `${updatedStaff.name} (${updatedStaff.roleTitle || updatedStaff.category})`;
 
       const exists = prev.some(a => a.email.toLowerCase() === emailClean);
@@ -4107,6 +4136,19 @@ export default function App() {
         } catch (e) {
           console.error('Firestore add teacher on edit staff error:', e);
         }
+      }
+    } else {
+      if (matchedTeacher) {
+        setTeachers(prev => {
+          const next = prev.filter(t => t.id !== updatedStaff.id && (!updatedStaff.email || t.email?.toLowerCase() !== updatedStaff.email.toLowerCase()));
+          try {
+            localStorage.setItem(`school_teachers_${schoolWorkspaceId}`, JSON.stringify(next));
+          } catch (e) {}
+          return next;
+        });
+        try {
+          await deleteDoc(doc(db, 'schools', schoolWorkspaceId, 'teachers', matchedTeacher.id));
+        } catch (e) {}
       }
     }
   };
@@ -4210,6 +4252,45 @@ export default function App() {
       await setDoc(doc(db, 'schools', schoolWorkspaceId, 'students', updatedStudent.id), cleanForFirestore(updatedStudent));
     } catch (e) {
       console.error('Firestore edit student error:', e);
+    }
+
+    if (updatedStudent.parentEmail) {
+      setUserAccounts(prev => {
+        const emailClean = updatedStudent.parentEmail!.trim().toLowerCase();
+        const expectedName = `${updatedStudent.name} ወላጅ (ክፍል ${updatedStudent.grade}-${updatedStudent.section})`;
+        const exists = prev.some(a => a.email.toLowerCase() === emailClean);
+        let updated: UserAccount[];
+        if (exists) {
+          updated = prev.map(a => a.email.toLowerCase() === emailClean ? {
+            ...a,
+            name: expectedName,
+            phone: updatedStudent.parentPhone || a.phone
+          } : a);
+        } else {
+          updated = [...prev, {
+            email: updatedStudent.parentEmail!,
+            phone: updatedStudent.parentPhone || '',
+            password: generateParentPassword(updatedStudent.name),
+            role: 'parent',
+            name: expectedName
+          }];
+        }
+        try {
+          localStorage.setItem(`school_user_accounts_${schoolWorkspaceId}`, JSON.stringify(updated));
+          const overrides = JSON.parse(localStorage.getItem(`school_credentials_override_${schoolWorkspaceId}`) || '{}');
+          overrides[emailClean] = { phone: updatedStudent.parentPhone || '', password: overrides[emailClean]?.password || generateParentPassword(updatedStudent.name) };
+          localStorage.setItem(`school_credentials_override_${schoolWorkspaceId}`, JSON.stringify(overrides));
+        } catch (err) {}
+        return updated;
+      });
+
+      try {
+        const emailClean = updatedStudent.parentEmail!.trim().toLowerCase();
+        const docId = emailClean.replace(/\./g, '_');
+        const expectedName = `${updatedStudent.name} ወላጅ (ክፍል ${updatedStudent.grade}-${updatedStudent.section})`;
+        const parentAcc = { email: emailClean, phone: updatedStudent.parentPhone || '', name: expectedName, role: 'parent', password: generateParentPassword(updatedStudent.name) };
+        await setDoc(doc(db, 'schools', schoolWorkspaceId, 'userAccounts', docId), parentAcc, { merge: true });
+      } catch (e) {}
     }
   };
 
@@ -6714,7 +6795,7 @@ export default function App() {
                                                 className="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] w-28 focus:ring-1 focus:ring-indigo-500 outline-none font-sans font-semibold text-slate-800"
                                               />
                                               <button
-                                                onClick={async () => {
+                                                onClick={() => {
                                                   const newPhone = editingPhoneValue.trim();
                                                   const updatedAcc = { email: acc.email, phone: newPhone, password: acc.password || 'Teacher123', role: acc.role, name: acc.name };
                                                   setUserAccounts(prev => {
@@ -6727,16 +6808,17 @@ export default function App() {
                                                      }
                                                      try {
                                                        localStorage.setItem(`school_user_accounts_${schoolWorkspaceId}`, JSON.stringify(next));
+                                                       const overrides = JSON.parse(localStorage.getItem(`school_credentials_override_${schoolWorkspaceId}`) || '{}');
+                                                       overrides[acc.email.toLowerCase()] = { phone: newPhone, password: acc.password || 'Teacher123' };
+                                                       localStorage.setItem(`school_credentials_override_${schoolWorkspaceId}`, JSON.stringify(overrides));
                                                      } catch (e) {}
                                                      return next;
                                                    });
 
-                                                  try {
-                                                    const docId = acc.email.replace(/\./g, '_');
-                                                    await setDoc(doc(db, 'schools', schoolWorkspaceId, 'userAccounts', docId), updatedAcc, { merge: true });
-                                                  } catch (e) {
+                                                  const docId = acc.email.replace(/\./g, '_');
+                                                  setDoc(doc(db, 'schools', schoolWorkspaceId, 'userAccounts', docId), updatedAcc, { merge: true }).catch(e => {
                                                     console.error('Firestore save user account phone error:', e);
-                                                  }
+                                                  });
                                                   
                                                   if (acc.role === 'teacher' || acc.role === 'principal' || acc.role === 'vice_principal') {
                                                     const t = teachers.find(t => {
@@ -6744,19 +6826,19 @@ export default function App() {
                                                       return tEmail.toLowerCase() === acc.email.toLowerCase();
                                                     });
                                                     if (t) {
-                                                      await handleEditTeacher({ ...t, phone: newPhone });
+                                                      handleEditTeacher({ ...t, phone: newPhone }).catch(() => {});
                                                     }
                                                     const stf = staffList.find(s => {
                                                       const sEmail = s.email || `${s.id.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.com`;
                                                       return sEmail.toLowerCase() === acc.email.toLowerCase();
                                                     });
                                                     if (stf) {
-                                                      await handleEditStaff({ ...stf, phone: newPhone });
+                                                      handleEditStaff({ ...stf, phone: newPhone }).catch(() => {});
                                                     }
                                                   } else if (acc.role === 'parent') {
                                                     const parentStudents = students.filter(s => s.parentEmail && s.parentEmail.toLowerCase() === acc.email.toLowerCase());
                                                     for (const s of parentStudents) {
-                                                      await handleEditStudent({ ...s, parentPhone: newPhone });
+                                                      handleEditStudent({ ...s, parentPhone: newPhone }).catch(() => {});
                                                     }
                                                   }
 
@@ -6794,17 +6876,28 @@ export default function App() {
                                             </div>
                                           )}
                                         </td>
-                                        <td className="p-3 text-xs">
-                                          <span className={`px-2.5 py-0.5 rounded-lg text-[9px] font-mono border uppercase font-bold ${
-                                            acc.role === 'principal' 
-                                              ? 'bg-purple-50 text-purple-700 border-purple-100'
-                                              : acc.role === 'teacher'
-                                              ? 'bg-blue-50 text-blue-700 border-blue-100'
-                                              : 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                                          }`}>
-                                            {acc.role === 'principal' ? '👨‍💼 Principal' : acc.role === 'teacher' ? '👨‍🏫 Teacher' : '👨‍👩‍👧 Parent'}
-                                          </span>
-                                        </td>
+                                                                                 <td className="p-3 text-xs">
+                                           <span className={`px-2.5 py-0.5 rounded-lg text-[9px] font-mono border uppercase font-bold ${
+                                             acc.role === 'admin'
+                                               ? 'bg-indigo-50 text-indigo-700 border-indigo-100'
+                                               : acc.role === 'principal' || acc.role === 'vice_principal'
+                                               ? 'bg-purple-50 text-purple-700 border-purple-100'
+                                               : acc.role === 'teacher' || staffList.some(s => s.email?.toLowerCase() === acc.email.toLowerCase())
+                                               ? 'bg-blue-50 text-blue-700 border-blue-100'
+                                               : 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                           }`}>
+                                             {
+                                               acc.role === 'admin' ? 'ሲስተም አድሚን (System Admin)' :
+                                               acc.role === 'principal' ? 'ርዕሰ መምህር (Principal)' :
+                                               acc.role === 'vice_principal' ? 'ምክትል ርዕሰ መምህር (Vice Principal)' :
+                                               (() => {
+                                                 const stf = staffList.find(s => (s.email && s.email.toLowerCase() === acc.email.toLowerCase()) || s.name === acc.name);
+                                                 const t = teachers.find(tr => (tr.email && tr.email.toLowerCase() === acc.email.toLowerCase()) || tr.name === acc.name);
+                                                 return stf?.roleTitle || stf?.category || t?.subject || (acc.role === 'teacher' ? 'መምህር (Teacher)' : 'ወላጅ (Parent)');
+                                               })()
+                                             }
+                                           </span>
+                                         </td>
                                         <td className="p-3 text-xs font-mono">
                                           <span className="bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg text-slate-800 font-black border border-slate-200 select-all transition-colors inline-block cursor-pointer">
                                             {acc.password || 'N/A'}
@@ -6865,30 +6958,45 @@ export default function App() {
                                               </button>
                                             </div>
                                           ) : editingPasswordEmail === acc.email ? (
-                                            <div className="flex items-center justify-center gap-1 animate-fadeIn">
-                                              <input
-                                                type="text"
-                                                value={editingPasswordValue}
-                                                onChange={(e) => setEditingPasswordValue(e.target.value)}
-                                                className="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] w-24 focus:ring-1 focus:ring-indigo-500 outline-none"
-                                              />
-                                              <button
-                                                onClick={() => {
-                                                  if (editingPasswordValue.trim() !== '') {
-                                                    let updatedAcc: UserAccount;
-                                                   setUserAccounts(prev => {
-                                                       const exists = prev.some(a => a.email.toLowerCase() === acc.email.toLowerCase());
-                                                       if (exists) {
-                                                         return prev.map(a => a.email.toLowerCase() === acc.email.toLowerCase() ? { ...a, password: editingPasswordValue.trim() } : a);
-                                                       } else {
-                                                         return [...prev, { email: acc.email, phone: acc.phone || '', password: editingPasswordValue.trim(), role: acc.role, name: acc.name }];
-                                                       }
+                                             <div className="flex items-center justify-center gap-1 animate-fadeIn">
+                                               <input
+                                                 type="text"
+                                                 value={editingPasswordValue}
+                                                 onChange={(e) => setEditingPasswordValue(e.target.value)}
+                                                 className="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] w-24 focus:ring-1 focus:ring-indigo-500 outline-none"
+                                               />
+                                               <button
+                                                 onClick={() => {
+                                                   const newPass = editingPasswordValue.trim();
+                                                   if (newPass !== '') {
+                                                     const updatedAcc = { email: acc.email, phone: acc.phone || '', password: newPass, role: acc.role, name: acc.name };
+                                                     setUserAccounts(prev => {
+                                                        const exists = prev.some(a => a.email.toLowerCase() === acc.email.toLowerCase());
+                                                        let next: UserAccount[];
+                                                        if (exists) {
+                                                          next = prev.map(a => a.email.toLowerCase() === acc.email.toLowerCase() ? { ...a, password: newPass } : a);
+                                                        } else {
+                                                          next = [...prev, updatedAcc];
+                                                        }
+                                                        try {
+                                                          localStorage.setItem(`school_user_accounts_${schoolWorkspaceId}`, JSON.stringify(next));
+                                                          const overrides = JSON.parse(localStorage.getItem(`school_credentials_override_${schoolWorkspaceId}`) || '{}');
+                                                          overrides[acc.email.toLowerCase()] = { phone: acc.phone || '', password: newPass };
+                                                          localStorage.setItem(`school_credentials_override_${schoolWorkspaceId}`, JSON.stringify(overrides));
+                                                        } catch (e) {}
+                                                        return next;
+                                                      });
+
+                                                     const docId = acc.email.replace(/\./g, '_');
+                                                     setDoc(doc(db, 'schools', schoolWorkspaceId, 'userAccounts', docId), updatedAcc, { merge: true }).catch(e => {
+                                                       console.error('Firestore save user account password error:', e);
                                                      });
-                                                    playInteractiveSound('success');
-                                                  }
-                                                  setEditingPasswordEmail(null);
-                                                }}
-                                                className="px-1.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[9px] font-black"
+
+                                                     playInteractiveSound('success');
+                                                   }
+                                                   setEditingPasswordEmail(null);
+                                                 }}
+                                                 className="px-1.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[9px] font-black"
 >
                                                 {lang === 'am' ? tx("አስቀምጥ") : 'Save'}
                                               </button>
