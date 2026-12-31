@@ -111,6 +111,7 @@ import { SchoolInfoModal } from './components/SchoolInfoModal';
 import { RegisterStaffModal } from './components/RegisterStaffModal';
 import { ParentTeacherCommunication } from './components/ParentTeacherCommunication';
 import { StaffAttendanceTablesSection } from './components/StaffAttendanceTablesSection';
+import { SecretaryPortal } from './components/SecretaryPortal';
 
 // PDF Export Libraries
 import html2canvas from 'html2canvas';
@@ -371,7 +372,7 @@ export default function App() {
     return localStorage.getItem('sec_demo_autofill_enabled') === 'true' ? 'Principal123' : '';
   });
   const [showPassword, setShowPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<'principal' | 'vice_principal' | 'teacher' | 'parent'>(() => {
+  const [selectedRole, setSelectedRole] = useState<'principal' | 'vice_principal' | 'teacher' | 'parent' | 'admin' | 'secretary' | 'finance' | 'cleaner' | 'security'>(() => {
     const saved = localStorage.getItem('school_selected_role');
     return (saved as any) || 'principal';
   });
@@ -1881,6 +1882,8 @@ export default function App() {
           role = 'vice_principal';
         } else if (cat === 'admin' || cat === 'administrator' || roleTitle.includes('admin') || roleTitle.includes('አድሚን')) {
           role = 'admin';
+        } else if (cat === 'secretary' || cat === 'registrar' || roleTitle.includes('secretary') || roleTitle.includes('registrar') || roleTitle.includes('ፀሐፊ') || roleTitle.includes('ጸሐፊ') || roleTitle.includes('ሬጅስትራር') || roleTitle.includes('ሰነድ') || stf.id.toLowerCase().includes('sec') || email.includes('sec')) {
+          role = 'secretary';
         } else {
           role = 'teacher';
         }
@@ -3406,9 +3409,11 @@ export default function App() {
         return;
       }
 
-      // 4. Standard success
+      if (selectedRole === 'secretary' && matched.role !== 'admin' && matched.role !== 'principal') {
+        matched = { ...matched, role: 'secretary' };
+      }
       playInteractiveSound('success');
-      if (matched.role === 'principal' || matched.role === 'vice_principal' || matched.role === 'teacher' || matched.role === 'parent') {
+      if (matched.role) {
         setSelectedRole(matched.role as any);
       }
       setCurrentUser({ 
@@ -3987,7 +3992,7 @@ export default function App() {
   };
 
   // EDIT & DELETE STATE SYNC HANDLERS
-  const handleEditTeacher = async (updatedTeacher: Teacher) => {
+  const handleEditTeacher = async (updatedTeacher: Teacher & { category?: string; roleTitle?: string }) => {
     setTeachers(prev => prev.map(t => t.id === updatedTeacher.id ? updatedTeacher : t));
     setStaffList(prev => prev.map(s => {
       if (s.id === updatedTeacher.id) {
@@ -4001,7 +4006,9 @@ export default function App() {
           assignedClass: updatedTeacher.assignedClass,
           assignedSection: updatedTeacher.assignedSection,
           classAllocations: updatedTeacher.classAllocations,
-          isHomeroomTeacher: updatedTeacher.isHomeroomTeacher
+          isHomeroomTeacher: updatedTeacher.isHomeroomTeacher,
+          category: (updatedTeacher as any).category || s.category || 'Main Teacher',
+          roleTitle: (updatedTeacher as any).roleTitle || s.roleTitle || 'መምህር (Teacher)'
         };
       }
       return s;
@@ -5285,7 +5292,11 @@ export default function App() {
                             <option value="admin">{tx("ሲስተም አድሚን (System Admin)")}</option>
                             <option value="principal">{tx("ርዕሰ መምህር (Principal)")}</option>
                             <option value="vice_principal">{tx("ምክትል ርዕሰ መምህር (Vice Principal)")}</option>
-                            <option value="teacher">{tx("መምህር (Teacher)")}</option>
+                            <option value="secretary">{tx("ፀሐፊና ሰነድ ያዥ (Secretary & Registrar)")}</option>
+                            <option value="finance">{tx("ሂሳብና ፋይናንስ (Finance & Accountant)")}</option>
+                            <option value="cleaner">{tx("ፅዳትና ንፅህና (Sanitation & Janitorial)")}</option>
+                            <option value="security">{tx("የግቢ ደህንነትና ጥበቃ (Campus Security)")}</option>
+                            <option value="teacher">{tx("መምህር / ረዳት መምህር (Teacher & Assistant Teacher)")}</option>
                             <option value="parent">{tx("ወላጅ (Parent / Student)")}</option>
                           </select>
                         </div>
@@ -7561,6 +7572,17 @@ export default function App() {
                       )}
 
                     </div>
+                  )}
+
+                  {currentUser?.role === 'secretary' && (
+                    <SecretaryPortal
+                      students={filteredStudentsForSchool}
+                      grades={grades}
+                      classes={classes}
+                      schoolConfig={schoolConfig}
+                      workspaceId={schoolWorkspaceId}
+                      currentUser={currentUser}
+                    />
                   )}
 
                   {/* 3. PARENT & STUDENT REPORT CARD WORKSPACE */}

@@ -79,11 +79,12 @@ export const AdminDivisionOfWorkSection: React.FC<AdminDivisionOfWorkSectionProp
 
     teachers.forEach(t => {
       if (!existingIds.has(t.id)) {
+        const isAssistant = t.category === 'Assistant Teacher' || (t.roleTitle || '').toLowerCase().includes('assistant') || (t.roleTitle || '').includes('ረዳት');
         list.push({
           id: t.id,
           name: t.name,
-          category: 'Head Teacher',
-          roleTitle: t.isHomeroomTeacher ? 'ዋና መምህር / የክፍል ኃላፊ' : 'ዋና መምህር (Head Teacher)',
+          category: (isAssistant ? 'Assistant Teacher' : 'Head Teacher') as any,
+          roleTitle: isAssistant ? (t.roleTitle || 'ረዳት መምህር (Assistant Teacher)') : (t.roleTitle || (t.isHomeroomTeacher ? 'የክፍል ኃላፊ መምህር (Homeroom Teacher)' : 'መምህር (Teacher)')),
           educationLevel: t.educationLevel || 'Degree',
           phone: t.phone || '',
           email: t.email,

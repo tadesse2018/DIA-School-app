@@ -597,7 +597,7 @@ export const TeacherSection: React.FC<TeacherSectionProps> = ({
 
     if (isTeacher) {
       const existingTeacher = editingTeacher || teachers.find(t => t.id === editingStaffMember?.id);
-      const updatedTeacher: Teacher = {
+      const updatedTeacher: Teacher & { category?: string; roleTitle?: string } = {
         id: editingStaffMember?.id || existingTeacher?.id || `TCH-${Math.floor(1000 + Math.random() * 9000)}`,
         name: editName.trim(),
         gender: editGender,
@@ -611,6 +611,14 @@ export const TeacherSection: React.FC<TeacherSectionProps> = ({
         assignedSection: finalAssignedSection,
         classAllocations: finalAllocations,
         isHomeroomTeacher: editIsHomeroom === 'Yes',
+        category: editCategory as any,
+        roleTitle: editRoleTitle.trim() || (
+          editCategory === 'Principal' ? 'ርዕሰ መምህር (Principal)' :
+          editCategory === 'Vice Principal' ? 'ምክትል ርዕሰ መምህር (Vice Principal)' :
+          editCategory === 'Head Teacher' ? 'ዋና መምህር (Head Teacher)' :
+          editCategory === 'Assistant Teacher' ? 'ረዳት መምህር (Assistant Teacher)' :
+          'መምህር (Teacher)'
+        ),
         registeredBy: existingTeacher?.registeredBy || 'Principal',
         timestamp: existingTeacher?.timestamp || new Date().toISOString()
       };
